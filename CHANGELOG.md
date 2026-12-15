@@ -19,3 +19,7 @@ All notable changes are recorded here. The format follows
 - Live Overview and endpoint pages: KPI tiles, TTFT percentiles, probe heartbeat, recent probes, "Probe now"; pages refresh by polling.
 - Spend safeguards for probes: per-endpoint daily budget, per-user monthly cap, per-user pause and an admin kill switch for the whole instance, all enforced in the worker before a request is sent.
 - `iw mock`: a fake OpenAI-compatible provider, and a `demo` Compose profile that runs it, for trying the product without spending anything.
+- Incidents with four built-in rules (down, rate limited, TTFT regression, budget reached) and webhook delivery with retries.
+- Benchmark workspace: concurrency sweeps with server-checked cost forecast, hard stop, live progress, abort, baseline comparison and CSV/JSON export.
+- Compare page, Analytics page (latency trend, hour-of-day heatmap, daily spend, incidents) and an admin retention setting with a nightly prune.
+- Read-only `/api/v1` with hashed bearer tokens and an OpenAPI 3.1 document at `/openapi.yaml`.

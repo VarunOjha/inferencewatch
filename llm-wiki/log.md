@@ -18,3 +18,8 @@
 | 2026-12-15 | m5-probes | app | samples table, `RunProbe` job, `probes:queue-due` schedule, status transitions, metrics queries (percentile_cont), live Overview / endpoint pages with polling; verified on the running stack against `iw mock` | ✅ |
 | 2026-12-15 | m6-budgets | app | Endpoint daily budget, user monthly cap, user pause, admin instance pause; enforced before sending; tests prove blocked probes never reach the provider | ✅ (incidents and webhook still to do) |
 | 2026-12-15 | m5-probes | docs | Decisions 11 (no partitions/rollups yet) and 12 (polling before broadcasting) recorded as amendments | ✅ |
+| 2026-12-15 | m6-incidents | app | incidents table, four built-in rules evaluated after each probe, `DeliverWebhook` job (3 tries), alerts settings page, incidents on Overview; 5 tests | ✅ |
+| 2026-12-15 | m7-benchmarks | app | benchmarks table, engine load plan with spend cap and 20 min limit, event channel to async storage, abort poll, baseline, CSV/JSON export, workspace and run pages; 8 tests; real run on the stack against `iw mock` (160 requests, 4 stages) | ✅ |
+| 2026-12-15 | m8-analytics | app | Compare, Analytics (e2e trend, hour-of-day heatmap, daily spend), retention setting + nightly prune; 5 tests | ✅ |
+| 2026-12-15 | m9-api | app | `/api/v1` read-only with hashed bearer tokens (`RequestGuard`), `public/openapi.yaml`, API tokens page; 5 tests | ✅ |
+| 2026-12-15 | release | docs | README, roadmap, architecture, security, findings notes and screenshots updated; workspace total 113 tests, `scripts/check.sh` passes | ✅ |

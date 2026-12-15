@@ -32,6 +32,9 @@ export function SettingsLayout({ title, summary, children }: Props) {
                     <Tab href="/settings/alerts" active={path.startsWith('/settings/alerts')}>
                         Alerts
                     </Tab>
+                    <Tab href="/settings/api-tokens" active={path.startsWith('/settings/api-tokens')}>
+                        API tokens
+                    </Tab>
                     {isAdmin && (
                         <>
                             <div className={`${labelClass} px-3 pt-2.5 pb-1`}>Instance · admin only</div>

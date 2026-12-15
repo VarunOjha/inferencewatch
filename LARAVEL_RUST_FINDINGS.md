@@ -21,7 +21,7 @@ Severity: **S1** blocks a milestone · **S2** needs a workaround · **S3** frict
 | F-001 | Bundled Reverb WebSocket server is documented as local-development only | Limitation | S3 | not searched | Accepted for single-node installs; recheck under load in M7 |
 | F-002 | `key:generate --show` fails when the Reverb connection has no credentials | Bug candidate | S3 | not searched | **Needs maintainer decision** (fix upstream or keep workaround) |
 | F-003 | Startup lines ignore `LOG_FORMAT=json` | Observation | S3 | not searched | Open, low priority |
-| F-004 | Echo reads Reverb settings from build-time `VITE_*` variables | Limitation to verify | S2 | not searched | To verify in M5 |
+| F-004 | Echo reads Reverb settings from build-time `VITE_*` variables | Limitation to verify | S2 | not searched | Not yet tested: v1 uses polling instead (decision 12) |
 
 ## F-001 · Bundled Reverb server is documented as local-development only
 
@@ -80,4 +80,18 @@ Nothing is written to stdout.
 
 **Why it matters.** InferenceWatch ships a prebuilt image and generates the Reverb key on first boot, so the value does not exist when assets are built.
 
-**Planned approach (M5).** Pass the public key and address to the page at runtime through Inertia shared props and configure Echo from them. If the framework's Echo helpers cannot be configured at runtime, that becomes a confirmed limitation to raise upstream.
+**Planned approach (after v1).** Pass the public key and address to the page at runtime through Inertia shared props and configure Echo from them. If the framework's Echo helpers cannot be configured at runtime, that becomes a confirmed limitation to raise upstream.
+
+## Notes that are not findings
+
+Small surprises met while building M2 to M9. Each was resolved by reading the docs or the compiler message, and none looks like a framework defect.
+
+| Area | Note |
+|---|---|
+| Inertia | `inertia.flash(..).back()` returns `HttpResponse`; there is no `.redirect(..)` on it, so flash with `inertia::flash(..)?` and return `redirect!(..)` |
+| Schema | `foreign_id(..).constrained()` takes no table name; use `.references("users")` for a differently named column |
+| Time | `laravel::now()` is a `ZonedDateTime`; compare with `Timestamp` columns through `.timestamp()` |
+| Validation | An enum used as a form field needs `#[derive(Enum)]`; a `Decimal` column does not accept `&str` in `update!` |
+| Scheduling | `.without_overlapping()` on a `call` needs an explicit `.name(..)`; the startup error says so clearly |
+| Testing | `client::fake()` returns `client::HttpFake`; `assert_database_missing` takes a JSON object |
+| rustfmt | `cargo fmt --all` from a workspace root ignored `app/rustfmt.toml`; the config now lives at the root |

@@ -29,6 +29,8 @@ Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is cur
 5. **Provenance.** Every metric is tagged measured, provider-reported or estimated, from the engine through the database to the UI.
 6. **Framework problems.** Verify behavior against the framework's docs and source before picking a dependency or pattern. When the framework is wrong or missing something: stop, write it up in `LARAVEL_RUST_FINDINGS.md`, and tell the maintainer. Do not silently work around it, and do not open upstream issues or pull requests yourself.
 7. **Scope.** v1 has two roles (admin, member) and no teams. Don't add enterprise auth.
+8. **Ownership.** Every query for user data filters by `user_id`. Another user's record answers 404, and each resource has a test that proves it.
+9. **Dashboard SQL** lives in `app/src/services/metrics.rs` only, so storage can change later without touching handlers.
 
 ## Commands
 
@@ -37,6 +39,8 @@ Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is cur
 | Any command in the dev container | `scripts/dev.sh <command>` |
 | All CI checks | `scripts/check.sh` |
 | Run the stack | `docker compose up --build` |
+| Run it with the fake provider | `docker compose --profile demo up -d --build` (endpoint base URL `http://mock:9900/v1`) |
+| One test file | `scripts/dev.sh cargo test -p inferencewatch --test probes` |
 
 ## Working agreement
 

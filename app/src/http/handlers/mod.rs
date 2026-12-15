@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod api;
 pub mod benchmarks;
 pub mod compare;
 pub mod endpoint_probes;

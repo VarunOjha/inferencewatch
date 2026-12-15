@@ -73,9 +73,16 @@ async fn compare_and_analytics_render_and_never_include_other_users_data(app: Ap
         .assert_inertia()
         .component("Compare")
         .has("summaries");
-    app.get("/compare").acting_as(&user).await.assert_dont_see("someone-elses-endpoint");
+    app.get("/compare")
+        .acting_as(&user)
+        .await
+        .assert_dont_see("someone-elses-endpoint");
 
-    app.get("/analytics?days=30").acting_as(&user).await.assert_ok().assert_dont_see("someone-elses-endpoint");
+    app.get("/analytics?days=30")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_dont_see("someone-elses-endpoint");
 
     // Asking for another user's endpoint id falls back to the user's own data.
     app.get(format!("/analytics?days=30&endpoint={}", theirs.id))
@@ -109,10 +116,18 @@ async fn only_admins_change_retention(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let member = User::factory().create().await?;
 
-    app.put("/settings/retention").acting_as(&member).form([("days", "14")]).await.assert_forbidden();
+    app.put("/settings/retention")
+        .acting_as(&member)
+        .form([("days", "14")])
+        .await
+        .assert_forbidden();
     assert_eq!(Setting::retention_days().await?, Setting::DEFAULT_RETENTION_DAYS);
 
-    app.put("/settings/retention").acting_as(&admin).form([("days", "14")]).await.assert_valid(&[]);
+    app.put("/settings/retention")
+        .acting_as(&admin)
+        .form([("days", "14")])
+        .await
+        .assert_valid(&[]);
     assert_eq!(Setting::retention_days().await?, 14);
 
     Ok(())
@@ -134,10 +149,17 @@ async fn budgets_page_and_instance_pause_respect_roles(app: Application) -> lara
     assert!(member.probes_paused);
     assert_eq!(member.monthly_budget.to_string(), "25.0000");
 
-    app.put("/settings/instance-pause").acting_as(&member).form([("paused", "true")]).await.assert_forbidden();
+    app.put("/settings/instance-pause")
+        .acting_as(&member)
+        .form([("paused", "true")])
+        .await
+        .assert_forbidden();
     assert!(!Setting::probes_paused().await?);
 
-    app.put("/settings/instance-pause").acting_as(&admin).form([("paused", "true")]).await;
+    app.put("/settings/instance-pause")
+        .acting_as(&admin)
+        .form([("paused", "true")])
+        .await;
     assert!(Setting::probes_paused().await?);
 
     Ok(())

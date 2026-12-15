@@ -1,0 +1,272 @@
+openapi: 3.1.0
+info:
+    title: InferenceWatch API
+    version: '1'
+    license:
+        name: MIT
+        identifier: MIT
+    description: |
+        Read-only access to your own endpoints, measurements, benchmarks and incidents.
+
+        Create a token under **Settings → API tokens** and send it as `Authorization: Bearer <token>`.
+        Every response contains only the data of the token's owner; another user's resource answers 404.
+
+        Provenance: timings (`ttft_ms`, `e2e_ms`, `tpot_ms`, `itl_*`, `tokens_per_second`) are measured by
+        InferenceWatch. Token counts are provider-reported when `tokens_reported` is true and estimated
+        otherwise. Prices are provider-reported. Every `cost` is an estimate.
+servers:
+    - url: /api/v1
+security:
+    - bearer: []
+paths:
+    /version:
+        get:
+            summary: API and application version
+            security: []
+            responses:
+                '200':
+                    description: Versions
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    inferencewatch: { type: string, examples: ['0.1.0'] }
+                                    api: { type: string, examples: ['v1'] }
+    /endpoints:
+        get:
+            summary: List your endpoints
+            responses:
+                '200':
+                    description: Endpoints
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { type: array, items: { $ref: '#/components/schemas/Endpoint' } }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+    /endpoints/{endpoint}:
+        get:
+            summary: One endpoint
+            parameters: [{ $ref: '#/components/parameters/Endpoint' }]
+            responses:
+                '200':
+                    description: The endpoint
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { $ref: '#/components/schemas/Endpoint' }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+                '404': { $ref: '#/components/responses/NotFound' }
+    /endpoints/{endpoint}/summary:
+        get:
+            summary: Aggregated probe metrics for an endpoint
+            parameters:
+                - $ref: '#/components/parameters/Endpoint'
+                - name: hours
+                  in: query
+                  description: Window size. Invalid values fall back to the default.
+                  schema: { type: integer, minimum: 1, maximum: 2160, default: 24 }
+            responses:
+                '200':
+                    description: 'Aggregates, or `data: null` when there were no probes in the window'
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    window_hours: { type: integer }
+                                    data:
+                                        oneOf:
+                                            - { $ref: '#/components/schemas/Summary' }
+                                            - { type: 'null' }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+                '404': { $ref: '#/components/responses/NotFound' }
+    /endpoints/{endpoint}/samples:
+        get:
+            summary: Recent probe samples of an endpoint, newest first
+            parameters:
+                - $ref: '#/components/parameters/Endpoint'
+                - $ref: '#/components/parameters/Limit'
+            responses:
+                '200':
+                    description: Samples
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { type: array, items: { $ref: '#/components/schemas/Sample' } }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+                '404': { $ref: '#/components/responses/NotFound' }
+    /benchmarks:
+        get:
+            summary: List your benchmark runs, newest first
+            parameters: [{ $ref: '#/components/parameters/Limit' }]
+            responses:
+                '200':
+                    description: Benchmarks
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { type: array, items: { $ref: '#/components/schemas/Benchmark' } }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+    /benchmarks/{benchmark}:
+        get:
+            summary: One benchmark run with its per-stage results
+            parameters:
+                - name: benchmark
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '200':
+                    description: The benchmark
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { $ref: '#/components/schemas/Benchmark' }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+                '404': { $ref: '#/components/responses/NotFound' }
+    /incidents:
+        get:
+            summary: List your incidents, newest first
+            parameters: [{ $ref: '#/components/parameters/Limit' }]
+            responses:
+                '200':
+                    description: Incidents
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+                '401': { $ref: '#/components/responses/Unauthenticated' }
+components:
+    securitySchemes:
+        bearer:
+            type: http
+            scheme: bearer
+    parameters:
+        Endpoint:
+            name: endpoint
+            in: path
+            required: true
+            schema: { type: integer }
+        Limit:
+            name: limit
+            in: query
+            schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+    responses:
+        Unauthenticated:
+            description: Missing, unknown or revoked token, or a disabled account
+        NotFound:
+            description: No such resource among the token owner's data
+    schemas:
+        Endpoint:
+            type: object
+            properties:
+                id: { type: integer }
+                name: { type: string }
+                provider: { type: string, enum: [openrouter, openai_compatible] }
+                base_url: { type: string }
+                model: { type: string }
+                status:
+                    { type: string, enum: [unknown, operational, degraded, rate_limited, down, over_budget, paused] }
+                input_price:
+                    { type: ['string', 'null'], description: 'USD per million input tokens, provider-reported' }
+                output_price:
+                    { type: ['string', 'null'], description: 'USD per million output tokens, provider-reported' }
+                probe_enabled: { type: boolean }
+                probe_interval_seconds: { type: integer }
+                probe_prompt: { type: string, enum: [short, medium, long] }
+                probe_max_tokens: { type: integer }
+                probe_timeout_seconds: { type: integer }
+                daily_budget: { type: string, description: 'USD' }
+                consecutive_failures: { type: integer }
+                last_probed_at: { type: ['string', 'null'], format: date-time }
+                next_probe_at: { type: ['string', 'null'], format: date-time }
+        Summary:
+            type: object
+            description: Percentiles in milliseconds, measured. `cost` is estimated USD.
+            properties:
+                endpointId: { type: integer }
+                total: { type: integer }
+                ok: { type: integer }
+                rateLimited: { type: integer }
+                ttftP50: { type: ['number', 'null'] }
+                ttftP95: { type: ['number', 'null'] }
+                ttftP99: { type: ['number', 'null'] }
+                e2eP50: { type: ['number', 'null'] }
+                e2eP95: { type: ['number', 'null'] }
+                e2eP99: { type: ['number', 'null'] }
+                tpot: { type: ['number', 'null'] }
+                itlP95: { type: ['number', 'null'] }
+                tokensPerSecond: { type: ['number', 'null'] }
+                cost: { type: number }
+        Sample:
+            type: object
+            properties:
+                id: { type: integer }
+                endpoint_id: { type: integer }
+                benchmark_id: { type: ['integer', 'null'] }
+                stage: { type: ['integer', 'null'] }
+                outcome:
+                    type: string
+                    enum: [ok, timeout, connect, http_4xx, rate_limited, http_5xx, stream]
+                http_status: { type: ['integer', 'null'] }
+                ttft_ms: { type: ['number', 'null'] }
+                e2e_ms: { type: ['number', 'null'] }
+                tpot_ms: { type: ['number', 'null'] }
+                tokens_per_second: { type: ['number', 'null'] }
+                itl_p50_ms: { type: ['number', 'null'] }
+                itl_p95_ms: { type: ['number', 'null'] }
+                itl_max_ms: { type: ['number', 'null'] }
+                prompt_tokens: { type: ['integer', 'null'] }
+                completion_tokens: { type: ['integer', 'null'] }
+                tokens_reported: { type: boolean, description: 'true: provider-reported counts; false: estimated' }
+                cost: { type: number, description: 'Estimated USD' }
+                upstream: { type: ['string', 'null'], description: 'Upstream provider, when the response reveals it' }
+                error: { type: ['string', 'null'] }
+                measured_at: { type: string, format: date-time }
+        Benchmark:
+            type: object
+            properties:
+                id: { type: integer }
+                endpoint_id: { type: integer }
+                status: { type: string, enum: [queued, running, completed, aborted, spend_cap, max_duration, failed] }
+                concurrency: { type: string, examples: ['1,4,8'] }
+                requests_per_stage: { type: integer }
+                prompt: { type: string, enum: [short, medium, long] }
+                max_tokens: { type: integer }
+                max_cost: { type: number, description: 'Hard stop, USD' }
+                forecast_cost: { type: number, description: 'Estimated before the run, USD' }
+                cost: { type: number, description: 'Estimated spend, USD' }
+                requests_total: { type: integer }
+                requests_done: { type: integer }
+                errors: { type: integer }
+                stages:
+                    type: array
+                    description: One summary per finished stage, as the engine reports it
+                    items: { type: object }
+                is_baseline: { type: boolean }
+                error: { type: ['string', 'null'] }
+                started_at: { type: ['string', 'null'], format: date-time }
+                finished_at: { type: ['string', 'null'], format: date-time }
+        Incident:
+            type: object
+            properties:
+                id: { type: integer }
+                endpoint_id: { type: integer }
+                kind: { type: string, enum: [down, rate_limited, ttft_regression, budget] }
+                title: { type: string }
+                detail: { type: string }
+                opened_at: { type: string, format: date-time }
+                resolved_at: { type: ['string', 'null'], format: date-time }

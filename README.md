@@ -5,8 +5,13 @@ Think Uptime Kuma + Grafana + JMeter, built for one job: telling you how fast,
 how reliably and how cheaply your models are *served*. It does not judge how
 good the answers are.
 
-> **Status: pre-alpha.** The stack starts with one command, but the product
-> features are still being built. See the [roadmap](docs/roadmap.md).
+> **Status: alpha (v0.1.0 in progress).** Every v1 feature is implemented and covered by tests,
+> but it has only been exercised against the built-in fake provider, not yet against a paid one.
+> See the [roadmap](docs/roadmap.md).
+
+![Overview](docs/images/overview.png)
+
+<sub>Screenshots show the built-in fake provider, not real model measurements.</sub>
 
 ![Architecture](docs/architecture/inferencewatch.svg)
 
@@ -23,13 +28,19 @@ good the answers are.
 Every number in the UI is tagged **M** (measured), **R** (provider-reported) or
 **E** (estimated). Definitions: [docs/metrics.md](docs/metrics.md).
 
-## Planned features (v1)
+## Features
 
-- **Endpoints:** register OpenRouter models; designed to extend to vLLM, Ollama and any OpenAI-compatible endpoint.
-- **Continuous probes:** small synthetic requests on a schedule, with heartbeat bars, incidents and a webhook.
-- **Benchmarks:** on-demand concurrency sweeps with a cost estimate, hard spend limits, live progress, history, regression flags and CSV/JSON export.
-- **Compare and analytics:** models side by side, long-range trends from rollups.
-- **Users:** one admin from environment variables, everyone else by invite link.
+- **Endpoints:** OpenRouter models (with catalog prices) or any OpenAI-compatible base URL such as vLLM or Ollama. Provider keys are encrypted at rest and never sent back to the browser.
+- **Continuous probes:** small synthetic requests on a schedule you set per endpoint, with heartbeat bars, live dashboards and endpoint status.
+- **Benchmarks:** concurrency sweeps with a cost estimate, a hard spend stop, live progress, abort, history, a baseline for regression checks, and CSV or JSON export.
+- **Spend safeguards:** per-endpoint daily budgets, a monthly cap per user, pause switches for a user or the whole instance. They are enforced in the worker before a request is sent.
+- **Incidents and alerts:** downtime, rate limiting, TTFT regressions and budget stops open incidents and can call a webhook.
+- **Compare and analytics:** endpoints side by side, latency trends, an hour-of-day heatmap, daily spend.
+- **Users:** one admin from environment variables, everyone else by single-use invite link; two roles.
+- **Read-only API:** `/api/v1` with bearer tokens, described by [`/openapi.yaml`](app/public/openapi.yaml).
+- **`iw` CLI:** the measurement engine on its own: `iw probe`, `iw bench`, `iw mock`.
+
+![Benchmark run](docs/images/benchmark.png)
 
 ## Stack
 
@@ -63,11 +74,9 @@ Then open <http://localhost:8000>. If you browse to it under another host name o
 | `scheduler` | Enqueues scheduled work | |
 | `reverb` | WebSocket server for live updates | 8080 |
 | `postgres` | Database (volume `pgdata`) | |
-| `init` | Runs once per start: creates instance secrets, migrates | |
+| `init` | Runs once per start: creates instance secrets, migrates, ensures the admin exists | |
 
 Sign in with the admin email and password from `.env`. Invite other people from **Settings → Users and invites**. If you lose the admin password, run `docker compose exec app inferencewatch admin:reset-password <email>`.
-
-Accounts, endpoints, continuous probes and budgets work today; benchmarks, comparison and analytics land milestone by milestone.
 
 ### Try it without spending anything
 

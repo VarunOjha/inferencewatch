@@ -1,3 +1,4 @@
+mod api_token;
 mod benchmark;
 mod credential;
 mod endpoint;
@@ -7,6 +8,7 @@ mod sample;
 mod setting;
 mod user;
 
+pub use api_token::ApiToken;
 pub use benchmark::{Benchmark, BenchmarkStatus};
 pub use credential::{Credential, Provider};
 pub use endpoint::{Endpoint, EndpointStatus, ProbePrompt};

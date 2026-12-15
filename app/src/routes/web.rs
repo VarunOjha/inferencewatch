@@ -2,7 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{
-    alerts, budget, credentials, disabled_users, password, profile, retention, signup_policy, user_invites, users,
+    alerts, api_tokens, budget, credentials, disabled_users, password, profile, retention, signup_policy, user_invites,
+    users,
 };
 use crate::http::handlers::{
     analytics, benchmarks, compare, endpoint_probes, endpoints, invitations, overview, registrations, sessions,
@@ -45,6 +46,9 @@ pub fn routes(route: &mut Router) {
         route.get("/settings/alerts", alerts::show);
         route.put("/settings/alerts", alerts::update);
         route.post("/settings/alerts/test", alerts::test);
+        route.get("/settings/api-tokens", api_tokens::index);
+        route.post("/settings/api-tokens", api_tokens::store);
+        route.delete("/settings/api-tokens/{token}", api_tokens::destroy);
         route.get("/settings/budget", budget::show);
         route.put("/settings/budget", budget::update);
         route.get("/settings/credentials", credentials::index);

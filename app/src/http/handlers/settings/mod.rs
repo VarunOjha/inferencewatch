@@ -1,4 +1,5 @@
 pub mod alerts;
+pub mod api_tokens;
 pub mod budget;
 pub mod credentials;
 pub mod disabled_users;
