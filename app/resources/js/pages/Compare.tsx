@@ -14,7 +14,7 @@ interface Props {
 
 interface Row {
     label: string;
-    tag: 'M' | 'R' | 'E';
+    tag: 'M' | 'R' | 'E' | 'U';
     better: 'lower' | 'higher';
     value: (endpoint: Endpoint, summary: Summary | undefined) => number | null;
     format: (value: number) => string;
@@ -72,14 +72,14 @@ const rows: Row[] = [
     },
     {
         label: 'Input price / 1M tokens',
-        tag: 'R',
+        tag: 'U',
         better: 'lower',
         value: (e) => (e.input_price === null ? null : Number(e.input_price)),
         format: (value) => price(value),
     },
     {
         label: 'Output price / 1M tokens',
-        tag: 'R',
+        tag: 'U',
         better: 'lower',
         value: (e) => (e.output_price === null ? null : Number(e.output_price)),
         format: (value) => price(value),

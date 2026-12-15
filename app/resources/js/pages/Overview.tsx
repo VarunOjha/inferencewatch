@@ -273,6 +273,9 @@ export function ProvenanceKey() {
             <span className="inline-flex items-center gap-1.5">
                 <Provenance kind="E" /> estimated
             </span>
+            <span className="inline-flex items-center gap-1.5">
+                <Provenance kind="U" /> entered by you
+            </span>
         </div>
     );
 }

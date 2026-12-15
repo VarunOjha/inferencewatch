@@ -24,3 +24,4 @@
 | 2026-12-15 | m9-api | app | `/api/v1` read-only with hashed bearer tokens (`RequestGuard`), `public/openapi.yaml`, API tokens page; 5 tests | ✅ |
 | 2026-12-15 | release | docs | README, roadmap, architecture, security, findings notes and screenshots updated; workspace total 113 tests, `scripts/check.sh` passes | ✅ |
 | 2026-12-15 | polish | frontend | `ModelPicker` combobox on Add endpoint (search, filters, prices, context, keyboard); confirmed the page receives the live OpenRouter catalog (470 models); checked in headless Chrome | ✅ |
+| 2026-12-15 | polish | app | Maintainer asked to stop fetching the catalog: removed `openrouter::catalog`/`find` and the `ModelPicker`; model id and prices are user-entered (required for OpenRouter, optional for local), editable on the endpoint page, new `U` provenance tag; test asserts no outbound request; decision 13 | ✅ |

@@ -104,9 +104,10 @@ const provenance = {
     M: { name: 'Measured directly', border: 'border-solid' },
     R: { name: 'Provider-reported', border: 'border-dashed' },
     E: { name: 'Estimated', border: 'border-dotted' },
+    U: { name: 'Entered by you', border: 'border-double border-[3px]' },
 };
 
-/** Marks where a number came from: measured, provider-reported or estimated. */
+/** Marks where a number came from: measured, provider-reported, estimated or entered by the user. */
 export function Provenance({ kind }: { kind: keyof typeof provenance }) {
     return (
         <span

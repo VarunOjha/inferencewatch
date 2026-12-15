@@ -37,7 +37,7 @@ flowchart LR
 | `app/src/models` | Users, invites, credentials, endpoints, samples, incidents, benchmarks, API tokens, settings | Yes |
 | `app/src/actions` | Probes (safeguards, recording), incidents (rules), benchmarks (runner), users | Yes |
 | `app/src/jobs` | `RunProbe`, `RunBenchmark`, `DeliverWebhook` | Yes |
-| `app/src/services` | `metrics` (all dashboard SQL), `spend`, `openrouter` (catalog and key check) | Yes |
+| `app/src/services` | `metrics` (all dashboard SQL), `spend`, `openrouter` (key check only) | Yes |
 | `app/src/http` | Handlers by resource, middleware, the API token guard | Yes |
 | `app/src/console` | Schedule (`probes:queue-due`, `samples:prune`) and admin commands | Yes |
 | `app/resources/js` | React + TypeScript pages, layouts and components | No |

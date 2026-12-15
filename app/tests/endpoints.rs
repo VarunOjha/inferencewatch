@@ -16,17 +16,7 @@ async fn credential_for(user: &User) -> laravel::Result<Credential> {
 }
 
 fn fake_openrouter() -> client::HttpFake {
-    client::fake()
-        .with("openrouter.ai/api/v1/key", json!({ "data": { "label": "test" } }))
-        .with(
-            "openrouter.ai/api/v1/models",
-            json!({ "data": [{
-                "id": "openai/gpt-4o-mini",
-                "name": "GPT-4o mini",
-                "context_length": 128000,
-                "pricing": { "prompt": "0.00000015", "completion": "0.0000006" }
-            }] }),
-        )
+    client::fake().with("openrouter.ai/api/v1/key", json!({ "data": { "label": "test" } }))
 }
 
 fn endpoint_form(credential: &Credential) -> Vec<(&'static str, String)> {
@@ -39,6 +29,8 @@ fn endpoint_form(credential: &Credential) -> Vec<(&'static str, String)> {
         ("probe_prompt", "short".into()),
         ("probe_max_tokens", "32".into()),
         ("daily_budget", "0.25".into()),
+        ("input_price", "0.15".into()),
+        ("output_price", "0.6".into()),
     ]
 }
 
@@ -100,10 +92,12 @@ async fn a_key_openrouter_rejects_is_not_saved(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
-async fn an_endpoint_is_created_with_catalog_prices_and_cheap_defaults(app: Application) -> laravel::Result<()> {
+async fn an_endpoint_is_created_from_what_the_user_typed_without_calling_openrouter(
+    app: Application,
+) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let credential = credential_for(&user).await?;
-    let _http = fake_openrouter();
+    let http = client::fake();
 
     app.post("/endpoints")
         .acting_as(&user)
@@ -111,11 +105,14 @@ async fn an_endpoint_is_created_with_catalog_prices_and_cheap_defaults(app: Appl
         .await
         .assert_valid(&[]);
 
+    http.assert_nothing_sent();
+
     let endpoint = Endpoint::query()
         .filter(Endpoint::user_id.eq(user.id))
         .first_or_fail()
         .await?;
     assert_eq!(endpoint.base_url, "https://openrouter.ai/api/v1");
+    assert_eq!(endpoint.model, "openai/gpt-4o-mini");
     assert_eq!(
         endpoint.input_price.map(|price| price.to_string()).as_deref(),
         Some("0.1500000000")
@@ -127,6 +124,9 @@ async fn an_endpoint_is_created_with_catalog_prices_and_cheap_defaults(app: Appl
     assert_eq!(endpoint.probe_timeout_seconds, 30);
     assert!(endpoint.probe_enabled);
 
+    app.get("/endpoints/create").acting_as(&user).await.assert_ok();
+    http.assert_nothing_sent();
+
     app.get("/endpoints")
         .acting_as(&user)
         .await
@@ -137,6 +137,24 @@ async fn an_endpoint_is_created_with_catalog_prices_and_cheap_defaults(app: Appl
         .acting_as(&user)
         .await
         .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_openrouter_endpoint_must_have_prices_so_budgets_can_work(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let credential = credential_for(&user).await?;
+
+    let mut form = endpoint_form(&credential);
+    form.retain(|(name, _)| !name.ends_with("_price"));
+
+    app.post("/endpoints")
+        .acting_as(&user)
+        .form(form)
+        .await
+        .assert_invalid(&["input_price"]);
+    assert_eq!(Endpoint::query().count().await?, 0);
 
     Ok(())
 }
@@ -276,6 +294,8 @@ async fn the_owner_can_edit_pause_and_delete_an_endpoint(app: Application) -> la
             ("probe_max_tokens", "64"),
             ("probe_timeout_seconds", "20"),
             ("daily_budget", "1.50"),
+            ("input_price", "0.2"),
+            ("output_price", "0.8"),
         ])
         .await
         .assert_valid(&[]);
@@ -284,6 +304,10 @@ async fn the_owner_can_edit_pause_and_delete_an_endpoint(app: Application) -> la
     assert_eq!(edited.name, "renamed");
     assert!(!edited.probe_enabled);
     assert_eq!(edited.probe_interval_seconds, 900);
+    assert_eq!(
+        edited.output_price.map(|price| price.to_string()).as_deref(),
+        Some("0.8000000000")
+    );
 
     app.delete(&url).acting_as(&user).await.assert_redirect_to("/endpoints");
     app.assert_model_missing(&endpoint).await;

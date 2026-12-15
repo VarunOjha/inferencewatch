@@ -1,6 +1,7 @@
 import { Form, Link, router, usePoll } from '@inertiajs/react';
 import { Heartbeat, Legend, LineChart } from '@/components/charts';
 import { StatusChip, td, th } from '@/components/endpoint';
+import { PriceFields } from '@/components/PriceFields';
 import { ProbePolicyFields } from '@/components/ProbePolicyFields';
 import { Button, buttonClass, Card, Chip, Field, Input, labelClass, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
@@ -174,13 +175,13 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                     <Fact
                         label="Price per 1M tokens"
                         value={`${price(endpoint.input_price)} in · ${price(endpoint.output_price)} out`}
-                        tag="R"
+                        tag="U"
                     />
                     <Fact label="Last probe" value={timeFromNow(endpoint.last_probed_at)} />
                 </dl>
             </Card>
 
-            <Card title="Probe policy">
+            <Card title="Probe policy and prices">
                 <Form
                     action={`/endpoints/${endpoint.id}`}
                     method="patch"
@@ -205,6 +206,11 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                                 </label>
                             </div>
                             <ProbePolicyFields errors={errors} endpoint={endpoint} withTimeout />
+                            <PriceFields
+                                errors={errors}
+                                endpoint={endpoint}
+                                required={endpoint.provider === 'openrouter'}
+                            />
                             <div>
                                 <Button type="submit" tone="primary" disabled={processing}>
                                     Save
@@ -236,7 +242,7 @@ export default function Show({ endpoint, credential, summary, series, samples, s
     );
 }
 
-function Fact({ label, value, tag }: { label: string; value: string; tag?: 'M' | 'R' | 'E' }) {
+function Fact({ label, value, tag }: { label: string; value: string; tag?: 'M' | 'R' | 'E' | 'U' }) {
     return (
         <div className="rounded-ctl border border-line px-3 py-2.5">
             <dt className={`${labelClass} flex items-center justify-between`}>

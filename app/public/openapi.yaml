@@ -13,7 +13,7 @@ info:
 
         Provenance: timings (`ttft_ms`, `e2e_ms`, `tpot_ms`, `itl_*`, `tokens_per_second`) are measured by
         InferenceWatch. Token counts are provider-reported when `tokens_reported` is true and estimated
-        otherwise. Prices are provider-reported. Every `cost` is an estimate.
+        otherwise. Prices are entered by the endpoint's owner. Every `cost` is an estimate.
 servers:
     - url: /api/v1
 security:
@@ -181,9 +181,9 @@ components:
                 status:
                     { type: string, enum: [unknown, operational, degraded, rate_limited, down, over_budget, paused] }
                 input_price:
-                    { type: ['string', 'null'], description: 'USD per million input tokens, provider-reported' }
+                    { type: ['string', 'null'], description: 'USD per million input tokens, entered by the owner' }
                 output_price:
-                    { type: ['string', 'null'], description: 'USD per million output tokens, provider-reported' }
+                    { type: ['string', 'null'], description: 'USD per million output tokens, entered by the owner' }
                 probe_enabled: { type: boolean }
                 probe_interval_seconds: { type: integer }
                 probe_prompt: { type: string, enum: [short, medium, long] }

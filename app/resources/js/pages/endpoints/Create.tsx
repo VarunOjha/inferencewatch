@@ -1,25 +1,19 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { type CatalogModel, ModelPicker } from '@/components/ModelPicker';
+import { PriceFields } from '@/components/PriceFields';
 import { ProbePolicyFields } from '@/components/ProbePolicyFields';
-import { Button, buttonClass, Card, Field, Input, Provenance, Select } from '@/components/ui';
+import { Button, buttonClass, Card, Field, Input, Select } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { price } from '@/lib/format';
 import type { Credential, Provider } from '@/types';
 
 interface Props {
     credentials: Credential[];
-    catalog: CatalogModel[];
 }
 
-export default function Create({ credentials, catalog }: Props) {
+export default function Create({ credentials }: Props) {
     const [provider, setProvider] = useState<Provider>('openrouter');
-    const [model, setModel] = useState('');
-    const [name, setName] = useState('');
-    const [nameEdited, setNameEdited] = useState(false);
     const usable = credentials.filter((credential) => credential.provider === provider);
-    const listed = provider === 'openrouter' ? catalog.find((entry) => entry.id === model) : undefined;
-    const expensive = listed?.outputPrice !== undefined && listed.outputPrice !== null && listed.outputPrice > 5;
+    const openrouter = provider === 'openrouter';
 
     return (
         <AppLayout title="Add endpoint" summary="One model on one provider, probed on a schedule you set">
@@ -43,13 +37,9 @@ export default function Create({ credentials, catalog }: Props) {
                                 <Field
                                     label="Credential"
                                     error={errors.credential_id}
-                                    hint={
-                                        provider === 'openai_compatible'
-                                            ? 'Optional for local servers without a key'
-                                            : undefined
-                                    }
+                                    hint={openrouter ? undefined : 'Optional for local servers without a key'}
                                 >
-                                    <Select name="credential_id" defaultValue="" required={provider === 'openrouter'}>
+                                    <Select name="credential_id" defaultValue="" required={openrouter}>
                                         <option value="">
                                             {usable.length === 0 ? 'No matching credential' : 'Choose…'}
                                         </option>
@@ -62,7 +52,7 @@ export default function Create({ credentials, catalog }: Props) {
                                 </Field>
                             </div>
 
-                            {provider === 'openrouter' && usable.length === 0 && (
+                            {openrouter && usable.length === 0 && (
                                 <p className="m-0 text-xs text-warn">
                                     You have no OpenRouter credential yet.{' '}
                                     <Link href="/settings/credentials" className="underline">
@@ -72,7 +62,7 @@ export default function Create({ credentials, catalog }: Props) {
                                 </p>
                             )}
 
-                            {provider === 'openai_compatible' && (
+                            {!openrouter && (
                                 <Field
                                     label="Base URL"
                                     error={errors.base_url}
@@ -88,63 +78,41 @@ export default function Create({ credentials, catalog }: Props) {
                             )}
 
                             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-                                {provider === 'openrouter' ? (
-                                    <ModelPicker
-                                        catalog={catalog}
-                                        value={model}
-                                        onChange={setModel}
-                                        onPick={(picked) => {
-                                            if (!nameEdited) {
-                                                setName(picked.id.slice(picked.id.indexOf('/') + 1));
-                                            }
-                                        }}
-                                        error={errors.model}
+                                <Field
+                                    label="Model"
+                                    error={errors.model}
+                                    hint={
+                                        openrouter
+                                            ? 'The model id exactly as OpenRouter lists it, such as openai/gpt-4o-mini'
+                                            : 'The model name the server expects'
+                                    }
+                                >
+                                    <Input
+                                        type="text"
+                                        name="model"
+                                        required
+                                        placeholder={openrouter ? 'vendor/model-name' : 'llama3.2'}
+                                        autoComplete="off"
+                                        spellCheck={false}
                                     />
-                                ) : (
-                                    <Field label="Model" error={errors.model} hint="The model name the server expects">
-                                        <Input
-                                            type="text"
-                                            name="model"
-                                            required
-                                            value={model}
-                                            onChange={(event) => setModel(event.target.value)}
-                                            placeholder="llama3.2"
-                                            autoComplete="off"
-                                        />
-                                    </Field>
-                                )}
+                                </Field>
                                 <Field
                                     label="Display name"
                                     error={errors.name}
                                     hint="How it appears in lists and charts"
                                 >
-                                    <Input
-                                        type="text"
-                                        name="name"
-                                        required
-                                        placeholder="gpt-4o-mini"
-                                        value={name}
-                                        onChange={(event) => {
-                                            setName(event.target.value);
-                                            setNameEdited(true);
-                                        }}
-                                    />
+                                    <Input type="text" name="name" required placeholder="gpt-4o-mini" />
                                 </Field>
                             </div>
+                        </Card>
 
-                            {listed && (
-                                <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                                    <Provenance kind="R" />
-                                    <span className="num">
-                                        {price(listed.inputPrice)} in · {price(listed.outputPrice)} out per 1M tokens
-                                    </span>
-                                    {expensive && (
-                                        <span className="text-warn">
-                                            This is an expensive model: keep probes infrequent.
-                                        </span>
-                                    )}
-                                </p>
-                            )}
+                        <Card title="Prices">
+                            <PriceFields errors={errors} required={openrouter} />
+                            <p className="m-0 text-xs text-ink-3">
+                                InferenceWatch does not look prices up. Copy them from your provider&apos;s model page;
+                                cost estimates and budgets are computed from what you enter here, and you can change
+                                them later.
+                            </p>
                         </Card>
 
                         <Card title="Probe policy">

@@ -16,6 +16,7 @@ Short architecture decision records. Add a new row and section when a decision c
 | 10 | 2026-12-14 | Framework bugs: pause, fix upstream by pull request, then resume | Accepted |
 | 11 | 2026-12-15 | Samples in one plain table, percentiles computed on read; partitions and rollups deferred | Accepted, amends 4 |
 | 12 | 2026-12-15 | Live pages refresh by polling first; broadcasting comes later | Accepted, amends 8 |
+| 13 | 2026-12-15 | No model catalog: the user types the model id and its prices | Accepted |
 
 ## 1. Laravel for Rust
 Chosen deliberately although it is beta: a second goal of this project is to find and fix real framework problems. Cost: breaking changes and gaps. Mitigation: pin the version, record everything in `LARAVEL_RUST_FINDINGS.md`.
@@ -52,3 +53,6 @@ Decision 4 planned time partitions and rollup tables. At one probe per minute pe
 
 ## 12. Polling before broadcasting
 Pages refresh with Inertia polling (10 to 15 seconds). It needs no WebSocket and works everywhere. The Reverb container still runs, and broadcasting will be layered on for benchmark progress once finding F-004 (runtime Echo configuration) is settled.
+
+## 13. No model catalog
+The Add endpoint page briefly fetched OpenRouter's public model list to offer a searchable picker and to fill in prices. The maintainer chose to drop it: the user types the model id and the input and output price per million tokens. Consequences: the page makes no outbound call, prices are tagged "entered by you" instead of provider-reported, and they can go stale if the provider changes them. Because budgets are computed from prices, an OpenRouter endpoint cannot be saved without them (0 is allowed for free models); local endpoints may leave them empty. The only call left to OpenRouter's own API is the key check when a credential is saved.

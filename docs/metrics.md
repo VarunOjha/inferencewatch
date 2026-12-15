@@ -5,7 +5,8 @@ Every stored and displayed value carries a provenance tag.
 | Tag | Meaning |
 |---|---|
 | **M** measured | Timed or counted by the InferenceWatch engine on the client side of the connection |
-| **R** provider-reported | Taken from the provider's response (usage, price list) |
+| **R** provider-reported | Taken from the provider's response (token usage) |
+| **U** entered by you | Typed in by the endpoint's owner (prices) |
 | **E** estimated | Computed from M and R values, or forecast before a run |
 
 ## Timestamps the engine records per request
@@ -24,8 +25,8 @@ Every stored and displayed value carries a provenance tag.
 | Availability | Successful probes / total probes in the window | M |
 | Error rate | Failed requests / total, by class (timeout, 4xx, 429, 5xx, stream error) | M |
 | Token usage | `usage.prompt_tokens`, `usage.completion_tokens` | R |
-| Price | Provider price list at the time of the request | R |
-| Cost | Usage × price | E |
+| Price | Per million tokens, as the endpoint's owner entered it. InferenceWatch does not look prices up | U |
+| Cost | Usage × entered price | E |
 | Benchmark forecast | Planned requests × expected tokens × price | E |
 | p50 / p95 / p99 | Percentiles over the window, from sketches in rollups | Same as the underlying metric |
 

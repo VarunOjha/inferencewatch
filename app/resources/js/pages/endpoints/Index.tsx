@@ -53,7 +53,7 @@ export default function Index({ endpoints, summaries, beats }: Props) {
                                         Probe
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
-                                        $ / 1M in · out <Provenance kind="R" />
+                                        $ / 1M in · out <Provenance kind="U" />
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         TTFT p50 <Provenance kind="M" />

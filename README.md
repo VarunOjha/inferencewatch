@@ -22,15 +22,16 @@ good the answers are.
 | Time to first token (TTFT), time per output token (TPOT), inter-token latency | Measured |
 | Tokens per second, end-to-end latency, p50 / p95 / p99 | Measured |
 | Availability, error rate, rate limiting (429) | Measured |
-| Token usage, price per token | Provider-reported |
+| Token usage | Provider-reported |
+| Price per token | Entered by you |
 | Cost per request, benchmark cost forecast | Estimated |
 
-Every number in the UI is tagged **M** (measured), **R** (provider-reported) or
-**E** (estimated). Definitions: [docs/metrics.md](docs/metrics.md).
+Every number in the UI is tagged **M** (measured), **R** (provider-reported),
+**E** (estimated) or **U** (entered by you). Definitions: [docs/metrics.md](docs/metrics.md).
 
 ## Features
 
-- **Endpoints:** OpenRouter models (with catalog prices) or any OpenAI-compatible base URL such as vLLM or Ollama. Provider keys are encrypted at rest and never sent back to the browser.
+- **Endpoints:** OpenRouter models or any OpenAI-compatible base URL such as vLLM or Ollama. You type the model id and its prices; nothing is looked up. Provider keys are encrypted at rest and never sent back to the browser.
 - **Continuous probes:** small synthetic requests on a schedule you set per endpoint, with heartbeat bars, live dashboards and endpoint status.
 - **Benchmarks:** concurrency sweeps with a cost estimate, a hard spend stop, live progress, abort, history, a baseline for regression checks, and CSV or JSON export.
 - **Spend safeguards:** per-endpoint daily budgets, a monthly cap per user, pause switches for a user or the whole instance. They are enforced in the worker before a request is sent.

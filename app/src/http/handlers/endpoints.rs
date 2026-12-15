@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::models::{Credential, Endpoint, ProbePrompt, Provider, Sample, User};
-use crate::services::{metrics, openrouter, spend};
+use crate::services::{metrics, spend};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -27,11 +27,19 @@ pub struct NewEndpoint {
     probe_max_tokens: i32,
     #[validate(required, min_value(0), max_value(1_000))]
     daily_budget: Decimal,
+    #[validate(min_value(0), max_value(100_000))]
+    input_price: Option<Decimal>,
+    #[validate(min_value(0), max_value(100_000))]
+    output_price: Option<Decimal>,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct EditEndpoint {
+    #[validate(min_value(0), max_value(100_000))]
+    input_price: Option<Decimal>,
+    #[validate(min_value(0), max_value(100_000))]
+    output_price: Option<Decimal>,
     #[validate(required, max_length(80))]
     name: String,
     #[serde(default)]
@@ -69,10 +77,7 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result
         .get()
         .await?;
 
-    // The catalog is a convenience for picking a model; the form still works when it cannot be fetched...
-    let catalog = openrouter::catalog().await.unwrap_or_default();
-
-    Ok(inertia::render("endpoints/Create", props! { credentials, catalog }))
+    Ok(inertia::render("endpoints/Create", props! { credentials }))
 }
 
 pub async fn store(
@@ -84,7 +89,7 @@ pub async fn store(
         None => None,
     };
 
-    let (base_url, input_price, output_price) = match form.provider {
+    let base_url = match form.provider {
         Provider::Openrouter => {
             let Some(credential) = &credential else {
                 invalid!(credential_id => "Choose the OpenRouter credential to use.");
@@ -94,21 +99,23 @@ pub async fn store(
                 invalid!(credential_id => "This credential is not an OpenRouter key.");
             }
 
-            let listed = openrouter::find(&form.model).await.unwrap_or_default();
-            let price = |value: Option<f64>| value.and_then(|usd| format!("{usd:.10}").parse::<Decimal>().ok());
+            // Budgets work on prices, so a paid provider cannot be left unpriced. Free models are priced 0...
+            if form.input_price.is_none() {
+                invalid!(input_price => "Enter the input price per million tokens (0 for a free model).");
+            }
 
-            (
-                Provider::OPENROUTER_BASE_URL.to_owned(),
-                price(listed.as_ref().and_then(|model| model.input_price)),
-                price(listed.as_ref().and_then(|model| model.output_price)),
-            )
+            if form.output_price.is_none() {
+                invalid!(output_price => "Enter the output price per million tokens (0 for a free model).");
+            }
+
+            Provider::OPENROUTER_BASE_URL.to_owned()
         }
         Provider::OpenaiCompatible => {
             let Some(base_url) = form.base_url.as_deref().map(str::trim).filter(|url| is_http_url(url)) else {
                 invalid!(base_url => "Enter the endpoint's base URL, starting with http:// or https://.");
             };
 
-            (base_url.trim_end_matches('/').to_owned(), None, None)
+            base_url.trim_end_matches('/').to_owned()
         }
     };
 
@@ -119,8 +126,8 @@ pub async fn store(
         provider: form.provider,
         base_url,
         model: form.model.trim(),
-        input_price,
-        output_price,
+        input_price: form.input_price,
+        output_price: form.output_price,
         probe_interval_seconds: form.probe_interval_seconds,
         probe_prompt: form.probe_prompt,
         probe_max_tokens: form.probe_max_tokens,
@@ -169,6 +176,8 @@ pub async fn update(
 
     update!(endpoint {
         name: &form.name,
+        input_price: form.input_price,
+        output_price: form.output_price,
         probe_enabled: form.probe_enabled,
         probe_interval_seconds: form.probe_interval_seconds,
         probe_prompt: form.probe_prompt,
