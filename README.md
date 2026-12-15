@@ -50,7 +50,7 @@ You need Docker with Compose. Nothing else.
 ```bash
 git clone https://github.com/VarunOjha/inferencewatch.git
 cd inferencewatch
-cp .env.example .env        # optional: every setting has a working default
+cp .env.example .env        # set IW_ADMIN_EMAIL and IW_ADMIN_PASSWORD (12+ characters)
 docker compose up --build
 ```
 
@@ -65,7 +65,9 @@ Then open <http://localhost:8000>. If you browse to it under another host name o
 | `postgres` | Database (volume `pgdata`) | |
 | `init` | Runs once per start: creates instance secrets, migrates | |
 
-The stack currently serves the framework's starter page; product features land milestone by milestone.
+Sign in with the admin email and password from `.env`. Invite other people from **Settings → Users and invites**. If you lose the admin password, run `docker compose exec app inferencewatch admin:reset-password <email>`.
+
+Accounts and the app shell work today; endpoints, probes and benchmarks land milestone by milestone.
 
 ## Development
 

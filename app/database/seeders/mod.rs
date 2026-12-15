@@ -7,9 +7,9 @@ use crate::models::User;
 pub async fn database() -> laravel::Result<()> {
     // User::factory().count(10).create().await?;
 
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
+    create!(User::factory().admin() {
+        name: "Test Admin",
+        email: "admin@example.com",
     })
     .await?;
 

@@ -1,9 +1,45 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::welcome;
+use crate::http::handlers::settings::{disabled_users, password, profile, signup_policy, user_invites, users};
+use crate::http::handlers::{invitations, overview, registrations, sections, sessions};
+use crate::http::middleware::{ensure_active, require_admin};
 
 pub fn routes(route: &mut Router) {
-    route.get("/", welcome::show);
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+        route.get("/register", registrations::create);
+        route.post("/register", registrations::store);
+        route.get("/invite/{token}", invitations::show);
+        route.post("/invite/{token}", invitations::store);
+    });
+
+    route.middleware(Authenticate).middleware(ensure_active).group(|route| {
+        route.post("/logout", sessions::destroy);
+
+        route.get("/", overview::show);
+        route.get("/endpoints", sections::endpoints);
+        route.get("/compare", sections::compare);
+        route.get("/benchmarks", sections::benchmarks);
+        route.get("/analytics", sections::analytics);
+
+        route.get("/settings", profile::show);
+        route.patch("/settings/profile", profile::update);
+        route.put("/settings/password", password::update);
+
+        route.prefix("/settings").middleware(require_admin).group(|route| {
+            route.get("/users", users::index);
+            route.patch("/users/{user}", users::update);
+            route.delete("/users/{user}", users::destroy);
+            route.post("/users/{user}/approval", users::approve);
+            route.post("/users/{user}/disabled", disabled_users::store);
+            route.delete("/users/{user}/disabled", disabled_users::destroy);
+            route.post("/invites", user_invites::store);
+            route.delete("/invites/{invite}", user_invites::destroy);
+            route.put("/signup-policy", signup_policy::update);
+        });
+    });
 
     route.fallback(async || laravel::abort(404));
 }

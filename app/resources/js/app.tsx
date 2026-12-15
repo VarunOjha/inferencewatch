@@ -1,16 +1,21 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
+import { watchSystemTheme } from '@/lib/theme';
 
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#F53003',
+        color: '#e8a13c',
     },
 });
 
-if (import.meta.env.DEV && typeof document !== 'undefined') {
-    document.addEventListener('laravel:restarted', (event) => {
-        event.preventDefault();
-        router.reload();
-    });
+if (typeof document !== 'undefined') {
+    watchSystemTheme();
+
+    if (import.meta.env.DEV) {
+        document.addEventListener('laravel:restarted', (event) => {
+            event.preventDefault();
+            router.reload();
+        });
+    }
 }

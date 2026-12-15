@@ -33,7 +33,8 @@ if [ -s "$SECRETS" ]; then
 fi
 
 if [ "${1:-}" = "init" ]; then
-    exec inferencewatch migrate --force
+    inferencewatch migrate --force
+    exec inferencewatch admin:ensure
 fi
 
 exec inferencewatch "$@"

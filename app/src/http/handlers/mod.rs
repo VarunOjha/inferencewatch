@@ -1,1 +1,6 @@
-pub mod welcome;
+pub mod invitations;
+pub mod overview;
+pub mod registrations;
+pub mod sections;
+pub mod sessions;
+pub mod settings;

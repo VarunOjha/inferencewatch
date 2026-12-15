@@ -11,3 +11,5 @@ All notable changes are recorded here. The format follows
 - Cargo workspace: Laravel for Rust application (`app/`), `inferencewatch-engine` and the `iw` CLI stub.
 - Docker: production image, Compose stack (app, worker, scheduler, reverb, postgres, one-shot init) with health checks, JSON logs and persistent volumes; first boot generates instance secrets and runs migrations.
 - Development container, `scripts/dev.sh`, `scripts/check.sh` and a CI workflow.
+- Accounts: first admin from `IW_ADMIN_EMAIL` / `IW_ADMIN_PASSWORD`, sign in and out with throttling, single-use invite links, optional sign-up with approval or open sign-up, admin and member roles, disable/enable/remove users, `admin:reset-password` command.
+- App shell in the approved design: sidebar navigation, Terminal (dark) and Printout (light) themes, settings for profile, password and appearance, users and invites page for admins.
