@@ -6,10 +6,6 @@ pub async fn compare() -> Page {
     coming("Compare", "The same workload across models and providers.", "M8")
 }
 
-pub async fn benchmarks() -> Page {
-    coming("Benchmarks", "On-demand load tests with spend limits.", "M7")
-}
-
 pub async fn analytics() -> Page {
     coming("Analytics", "Long-range trends from rollups.", "M8")
 }

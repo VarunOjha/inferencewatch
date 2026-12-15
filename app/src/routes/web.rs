@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use crate::http::handlers::settings::{
     alerts, budget, credentials, disabled_users, password, profile, signup_policy, user_invites, users,
 };
-use crate::http::handlers::{endpoint_probes, endpoints, invitations, overview, registrations, sections, sessions};
+use crate::http::handlers::{
+    benchmarks, endpoint_probes, endpoints, invitations, overview, registrations, sections, sessions,
+};
 use crate::http::middleware::{ensure_active, require_admin};
 
 pub fn routes(route: &mut Router) {
@@ -29,7 +31,12 @@ pub fn routes(route: &mut Router) {
         route.delete("/endpoints/{endpoint}", endpoints::destroy);
         route.post("/endpoints/{endpoint}/probes", endpoint_probes::store);
         route.get("/compare", sections::compare);
-        route.get("/benchmarks", sections::benchmarks);
+        route.get("/benchmarks", benchmarks::index);
+        route.post("/benchmarks", benchmarks::store);
+        route.get("/benchmarks/{benchmark}", benchmarks::show);
+        route.post("/benchmarks/{benchmark}/abort", benchmarks::abort);
+        route.post("/benchmarks/{benchmark}/baseline", benchmarks::make_baseline);
+        route.get("/benchmarks/{benchmark}/export", benchmarks::export);
         route.get("/analytics", sections::analytics);
 
         route.get("/settings", profile::show);

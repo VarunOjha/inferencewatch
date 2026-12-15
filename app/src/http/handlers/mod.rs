@@ -1,3 +1,4 @@
+pub mod benchmarks;
 pub mod endpoint_probes;
 pub mod endpoints;
 pub mod invitations;

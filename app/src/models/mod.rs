@@ -1,3 +1,4 @@
+mod benchmark;
 mod credential;
 mod endpoint;
 mod incident;
@@ -6,6 +7,7 @@ mod sample;
 mod setting;
 mod user;
 
+pub use benchmark::{Benchmark, BenchmarkStatus};
 pub use credential::{Credential, Provider};
 pub use endpoint::{Endpoint, EndpointStatus, ProbePrompt};
 pub use incident::{Incident, IncidentKind};

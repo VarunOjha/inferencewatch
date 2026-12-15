@@ -122,3 +122,41 @@ export interface Incident {
     opened_at: string;
     resolved_at: string | null;
 }
+
+export type BenchmarkStatus = 'queued' | 'running' | 'completed' | 'aborted' | 'spend_cap' | 'max_duration' | 'failed';
+
+export interface StageSummary {
+    stage: number;
+    concurrency: number;
+    requests_planned: number;
+    count: number;
+    errors: number;
+    ttft_ms: { p50: number; p95: number; p99: number } | null;
+    e2e_ms: { p50: number; p95: number; p99: number } | null;
+    tokens_per_second: { value: number } | null;
+    cost_usd: { value: number } | null;
+    duration_ms: number;
+}
+
+export interface Benchmark {
+    id: number;
+    endpoint_id: number;
+    status: BenchmarkStatus;
+    concurrency: string;
+    requests_per_stage: number;
+    prompt: ProbePrompt;
+    max_tokens: number;
+    max_cost: number;
+    forecast_cost: number;
+    cost: number;
+    requests_total: number;
+    requests_done: number;
+    errors: number;
+    stages: StageSummary[];
+    abort_requested: boolean;
+    is_baseline: boolean;
+    error: string | null;
+    started_at: string | null;
+    finished_at: string | null;
+    created_at: string;
+}
