@@ -6,3 +6,4 @@ Working memory for agents and maintainers. Product docs live in `docs/`; this fo
 |---|---|
 | [log](log.md) | One row per action, newest last |
 | [sessions/2026-12-14-planning](sessions/2026-12-14-planning.md) | Planning questions, design approval, M0 foundations |
+| [sessions/2026-12-15-m1-skeleton](sessions/2026-12-15-m1-skeleton.md) | M1: workspace, Docker stack, checks, findings F-002 to F-004 |

@@ -18,13 +18,16 @@ Severity: **S1** blocks a milestone · **S2** needs a workaround · **S3** frict
 
 | ID | Title | Kind | Severity | Upstream | Status |
 |---|---|---|---|---|---|
-| F-001 | Bundled Reverb WebSocket server is documented as local-development only | Limitation | S2 | none found | Open, to evaluate in M1 |
+| F-001 | Bundled Reverb WebSocket server is documented as local-development only | Limitation | S3 | not searched | Accepted for single-node installs; recheck under load in M7 |
+| F-002 | `key:generate --show` fails when the Reverb connection has no credentials | Bug candidate | S3 | not searched | **Needs maintainer decision** (fix upstream or keep workaround) |
+| F-003 | Startup lines ignore `LOG_FORMAT=json` | Observation | S3 | not searched | Open, low priority |
+| F-004 | Echo reads Reverb settings from build-time `VITE_*` variables | Limitation to verify | S2 | not searched | To verify in M5 |
 
 ## F-001 · Bundled Reverb server is documented as local-development only
 
 | | |
 |---|---|
-| Found | 2026-12-14, planning (docs review, not yet run) |
+| Found | 2026-12-14, planning (docs review); checked in M1 |
 | Affects | Live updates (decision 8), every self-hosted install |
 | Kind | Framework limitation, possibly documentation only |
 
@@ -32,8 +35,49 @@ Severity: **S1** blocks a milestone · **S2** needs a workaround · **S3** frict
 
 **Why it matters.** InferenceWatch is self-hosted and cannot depend on a managed service, so it would run `reverb:start` in a container in production.
 
-**To verify in M1.** Stability under long-lived connections, reconnect behavior, limits, TLS and origin settings, memory use, and whether "local development" reflects real limits or just positioning.
+**M1 result (2026-12-15, laravel-rust 0.3.0).** The docs give the actual limits: "It runs in a single process, keeps all connections and channel state in memory, and does not scale across multiple servers." That fits a single-node self-hosted install. `reverb:start` ran in its own container at about 19 MB of memory; a Pusher-protocol client connected and subscribed to a public channel from the host. Not yet tested: long-lived connections, reconnects, many subscribers, TLS behind a proxy.
 
-**Workaround.** All live pages also work on polling (Inertia partial reloads). Broadcasting is an enhancement, not a dependency.
+**Workaround.** None needed on one node. All live pages must still work on polling.
 
-**Possible upstream contribution.** Depending on M1 results: documentation for self-hosted production use, or hardening fixes. Complexity unknown until tested.
+**Possible upstream contribution.** A short "self-hosting on a single server" section in `docs/websockets.md`. Small.
+
+## F-002 · `key:generate --show` fails when the Reverb connection has no credentials
+
+| | |
+|---|---|
+| Found | 2026-12-15, M1, first `docker compose up` |
+| Version | laravel-rust 0.3.0 |
+| Kind | Framework bug candidate (could be judged intended) |
+
+**Reproduce.** In an environment with `BROADCAST_CONNECTION=reverb` and no `REVERB_APP_KEY` / `REVERB_APP_SECRET`, and no `APP_KEY`:
+
+```
+$ app key:generate --show
+the application's broadcasting is invalid: Reverb requires an application key and secret
+$ echo $?
+1
+```
+
+Nothing is written to stdout.
+
+**Why it matters.** `key:generate` is the command that bootstraps a new environment, but it boots the whole application first, so an unrelated incomplete setting blocks it. A first-boot script that generates all secrets in order cannot start with the app key.
+
+**Workaround in this repo.** `docker/entrypoint.sh` runs it as `BROADCAST_CONNECTION=log app key:generate --show` and checks the output starts with `base64:`.
+
+**Proposed upstream fix.** Let `key:generate` run without validating unrelated subsystems (or validate broadcasting lazily, when it is first used). Estimated small to medium, depending on how console commands share application boot. Not investigated in the framework source yet.
+
+## F-003 · Startup lines ignore `LOG_FORMAT=json`
+
+**Evidence (M1).** With `LOG_FORMAT=json`, request errors are JSON lines, but `serve`, `queue:work`, `schedule:work`, `reverb:start` and `migrate` print plain text such as ``Server running at `http://0.0.0.0:8000`. Press Ctrl+C to stop.``
+
+**Why it matters.** A log collector that expects one JSON object per line has to tolerate these lines. Minor.
+
+**Workaround.** None applied. **Possible fix.** Route command banners through the logger when the format is JSON. Small.
+
+## F-004 · Echo reads Reverb settings from build-time `VITE_*` variables
+
+**Evidence (docs and skeleton `.env.example`, not yet run).** The browser gets `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT` and `VITE_REVERB_SCHEME` at asset build time.
+
+**Why it matters.** InferenceWatch ships a prebuilt image and generates the Reverb key on first boot, so the value does not exist when assets are built.
+
+**Planned approach (M5).** Pass the public key and address to the page at runtime through Inertia shared props and configure Echo from them. If the framework's Echo helpers cannot be configured at runtime, that becomes a confirmed limitation to raise upstream.

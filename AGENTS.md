@@ -16,6 +16,7 @@ Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is cur
 | Why it is built this way | [docs/decisions.md](docs/decisions.md) |
 | Exact metric definitions | [docs/metrics.md](docs/metrics.md) |
 | Colors, type, UI rules | [docs/design.md](docs/design.md) |
+| Framework conventions and skills | [app/AGENTS.md](app/AGENTS.md), `app/.agents/skills/` |
 | Known framework problems | [LARAVEL_RUST_FINDINGS.md](LARAVEL_RUST_FINDINGS.md) |
 | What happened recently | [llm-wiki/log.md](llm-wiki/log.md) |
 
@@ -28,6 +29,14 @@ Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is cur
 5. **Provenance.** Every metric is tagged measured, provider-reported or estimated, from the engine through the database to the UI.
 6. **Framework problems.** Verify behavior against the framework's docs and source before picking a dependency or pattern. When the framework is wrong or missing something: stop, write it up in `LARAVEL_RUST_FINDINGS.md`, and tell the maintainer. Do not silently work around it, and do not open upstream issues or pull requests yourself.
 7. **Scope.** v1 has two roles (admin, member) and no teams. Don't add enterprise auth.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Any command in the dev container | `scripts/dev.sh <command>` |
+| All CI checks | `scripts/check.sh` |
+| Run the stack | `docker compose up --build` |
 
 ## Working agreement
 

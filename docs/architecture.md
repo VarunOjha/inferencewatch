@@ -5,7 +5,7 @@ Static copy: [architecture/inferencewatch.svg](architecture/inferencewatch.svg).
 
 ## Containers
 
-One image, built from one Cargo workspace, runs in four roles. Postgres is the only other service.
+One image, built from one Cargo workspace, runs in four long-lived roles plus a one-shot `init`. Postgres is the only other service.
 
 | Container | Command | Job |
 |---|---|---|
@@ -13,6 +13,7 @@ One image, built from one Cargo workspace, runs in four roles. Postgres is the o
 | `worker` | `queue:work` | Runs probe and benchmark jobs through the engine; the only place provider keys are decrypted |
 | `scheduler` | `schedule:work` | Enqueues due probes, rollups, retention and budget checks |
 | `reverb` | `reverb:start` | WebSocket server for live updates (see finding F-001) |
+| `init` | `init` (entrypoint) | Runs once per start: writes `APP_KEY` and Reverb credentials to the `data` volume on first boot, then `migrate --force` |
 | `postgres` | stock image | App data, sessions, cache, queue, samples and rollups |
 
 ```mermaid

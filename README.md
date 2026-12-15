@@ -5,8 +5,8 @@ Think Uptime Kuma + Grafana + JMeter, built for one job: telling you how fast,
 how reliably and how cheaply your models are *served*. It does not judge how
 good the answers are.
 
-> **Status: pre-alpha.** The design is approved and the foundations are in
-> place. There is nothing to run yet. See the [roadmap](docs/roadmap.md).
+> **Status: pre-alpha.** The stack starts with one command, but the product
+> features are still being built. See the [roadmap](docs/roadmap.md).
 
 ![Architecture](docs/architecture/inferencewatch.svg)
 
@@ -45,11 +45,35 @@ More in [docs/architecture.md](docs/architecture.md) and [docs/decisions.md](doc
 
 ## Quick start
 
-Not available yet. The target is:
+You need Docker with Compose. Nothing else.
 
 ```bash
-cp .env.example .env   # set the admin email and password
-docker compose up
+git clone https://github.com/VarunOjha/inferencewatch.git
+cd inferencewatch
+cp .env.example .env        # optional: every setting has a working default
+docker compose up --build
+```
+
+Then open <http://localhost:8000>. If you browse to it under another host name or IP, set `APP_URL` in `.env` to that address, otherwise the app answers with a 400. The first build compiles the Rust workspace and takes several minutes.
+
+| Service | Role | Port |
+|---|---|---|
+| `app` | Web UI and API, health check at `/up` | 8000 |
+| `worker` | Runs queued probe and benchmark jobs | |
+| `scheduler` | Enqueues scheduled work | |
+| `reverb` | WebSocket server for live updates | 8080 |
+| `postgres` | Database (volume `pgdata`) | |
+| `init` | Runs once per start: creates instance secrets, migrates | |
+
+The stack currently serves the framework's starter page; product features land milestone by milestone.
+
+## Development
+
+Everything runs in containers:
+
+```bash
+scripts/dev.sh cargo test --workspace   # any command, inside the dev container
+scripts/check.sh                        # format, lint, tests, frontend checks (same as CI)
 ```
 
 ## Contributing
@@ -61,3 +85,7 @@ Framework problems we run into are tracked in [LARAVEL_RUST_FINDINGS.md](LARAVEL
 ## License
 
 [MIT](LICENSE)
+
+## Third-party
+
+`app/` started from the [Laravel for Rust application skeleton](https://github.com/laravel/rust) (MIT); its license is kept in [app/SKELETON-LICENSE.md](app/SKELETON-LICENSE.md).
