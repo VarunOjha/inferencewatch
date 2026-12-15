@@ -23,6 +23,9 @@ export function SettingsLayout({ title, summary, children }: Props) {
                     <Tab href="/settings" active={path === '/settings'}>
                         Profile and appearance
                     </Tab>
+                    <Tab href="/settings/credentials" active={path.startsWith('/settings/credentials')}>
+                        Credentials
+                    </Tab>
                     {isAdmin && (
                         <>
                             <div className={`${labelClass} px-3 pt-2.5 pb-1`}>Instance · admin only</div>

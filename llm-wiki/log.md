@@ -13,3 +13,5 @@
 | 2026-12-15 | m2-auth | app | Users (role, status, last seen), invites (hashed + encrypted token), settings table; sign in/out with throttle, invite accept, optional registration, admin user management, `admin:ensure` + `admin:reset-password`; 22 feature tests pass | ✅ |
 | 2026-12-15 | m2-auth | frontend | Design tokens in Tailwind v4, self-hosted fonts, AppLayout/AuthLayout/SettingsLayout, pages for sign in, invite, register, overview, settings, users; types, lint and build clean; checked in headless Chrome in both themes | ✅ |
 | 2026-12-15 | m2-auth | docker | init now runs `admin:ensure` after migrate; first start requires IW_ADMIN_EMAIL / IW_ADMIN_PASSWORD | ✅ |
+| 2026-12-15 | m3-engine | engine | Built by a background agent, reviewed by test run: client, SSE parsing, timings, failure classes, cost, load generator, mock, `iw probe`/`iw bench`; 56 engine + CLI tests; never run against a real provider | ✅ |
+| 2026-12-15 | m4-endpoints | app | Credentials (Encrypted column, key check via OpenRouter `/key`), endpoints (catalog prices, probe policy, daily budget), ownership returns 404 across users; 8 tests | ✅ |

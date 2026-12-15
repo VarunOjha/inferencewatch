@@ -1,8 +1,10 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::settings::{disabled_users, password, profile, signup_policy, user_invites, users};
-use crate::http::handlers::{invitations, overview, registrations, sections, sessions};
+use crate::http::handlers::settings::{
+    credentials, disabled_users, password, profile, signup_policy, user_invites, users,
+};
+use crate::http::handlers::{endpoints, invitations, overview, registrations, sections, sessions};
 use crate::http::middleware::{ensure_active, require_admin};
 
 pub fn routes(route: &mut Router) {
@@ -19,7 +21,12 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", sessions::destroy);
 
         route.get("/", overview::show);
-        route.get("/endpoints", sections::endpoints);
+        route.get("/endpoints", endpoints::index);
+        route.get("/endpoints/create", endpoints::create);
+        route.post("/endpoints", endpoints::store);
+        route.get("/endpoints/{endpoint}", endpoints::show);
+        route.patch("/endpoints/{endpoint}", endpoints::update);
+        route.delete("/endpoints/{endpoint}", endpoints::destroy);
         route.get("/compare", sections::compare);
         route.get("/benchmarks", sections::benchmarks);
         route.get("/analytics", sections::analytics);
@@ -27,6 +34,9 @@ pub fn routes(route: &mut Router) {
         route.get("/settings", profile::show);
         route.patch("/settings/profile", profile::update);
         route.put("/settings/password", password::update);
+        route.get("/settings/credentials", credentials::index);
+        route.post("/settings/credentials", credentials::store);
+        route.delete("/settings/credentials/{credential}", credentials::destroy);
 
         route.prefix("/settings").middleware(require_admin).group(|route| {
             route.get("/users", users::index);

@@ -1,3 +1,4 @@
+pub mod endpoints;
 pub mod invitations;
 pub mod overview;
 pub mod registrations;

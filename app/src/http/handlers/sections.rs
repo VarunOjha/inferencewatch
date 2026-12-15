@@ -2,10 +2,6 @@ use laravel::inertia::{self, Page, props};
 
 // Sections that arrive with later milestones render an honest placeholder until then...
 
-pub async fn endpoints() -> Page {
-    coming("Endpoints", "Register and inspect the endpoints you monitor.", "M4")
-}
-
 pub async fn compare() -> Page {
     coming("Compare", "The same workload across models and providers.", "M8")
 }

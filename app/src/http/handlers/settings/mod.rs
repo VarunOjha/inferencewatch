@@ -1,3 +1,4 @@
+pub mod credentials;
 pub mod disabled_users;
 pub mod password;
 pub mod profile;
