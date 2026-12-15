@@ -6,16 +6,12 @@ use std::time::Duration;
 
 use inferencewatch_engine::mock::{MockBehavior, MockServer};
 use inferencewatch_engine::{
-    CancellationToken, ChatRequest, Endpoint, FailureClass, LoadEvent, LoadPlan, Observation,
-    OpenAiCompatible, Outcome, Pricing, Provenance, Provider, RequestResult, Stage, StopReason,
-    Timings, Usage, run_load,
+    CancellationToken, ChatRequest, Endpoint, FailureClass, LoadEvent, LoadPlan, Observation, OpenAiCompatible,
+    Outcome, Pricing, Provenance, Provider, RequestResult, Stage, StopReason, Timings, Usage, run_load,
 };
 
 fn stage(concurrency: u32, requests: u64) -> Stage {
-    Stage {
-        concurrency,
-        requests,
-    }
+    Stage { concurrency, requests }
 }
 
 fn request() -> ChatRequest {
@@ -79,8 +75,7 @@ impl Provider for FakeProvider {
 #[tokio::test(flavor = "multi_thread")]
 async fn stages_run_in_order_with_exact_accounting() {
     let provider = FakeProvider::new(20, 100, 50);
-    let plan = LoadPlan::new(request(), vec![stage(1, 3), stage(4, 8)])
-        .with_pricing(Pricing::new(10.0, 20.0));
+    let plan = LoadPlan::new(request(), vec![stage(1, 3), stage(4, 8)]).with_pricing(Pricing::new(10.0, 20.0));
     let mut events = Vec::new();
     let report = run_load(provider.clone(), &plan, CancellationToken::new(), |e| {
         events.push(e);
@@ -111,22 +106,13 @@ async fn stages_run_in_order_with_exact_accounting() {
         })
         .collect();
     seqs.sort_unstable();
-    let expected: Vec<(usize, u64)> = (0..3)
-        .map(|s| (0, s))
-        .chain((0..8).map(|s| (1, s)))
-        .collect();
+    let expected: Vec<(usize, u64)> = (0..3).map(|s| (0, s)).chain((0..8).map(|s| (1, s))).collect();
     assert_eq!(seqs, expected);
 
     assert_eq!(report.stages.len(), 2);
     let (first, second) = (&report.stages[0], &report.stages[1]);
-    assert_eq!(
-        (first.stage, first.concurrency, first.requests_planned),
-        (0, 1, 3)
-    );
-    assert_eq!(
-        (second.stage, second.concurrency, second.requests_planned),
-        (1, 4, 8)
-    );
+    assert_eq!((first.stage, first.concurrency, first.requests_planned), (0, 1, 3));
+    assert_eq!((second.stage, second.concurrency, second.requests_planned), (1, 4, 8));
     assert_eq!((first.count, first.errors), (3, 0));
     assert_eq!((second.count, second.errors), (8, 0));
     assert!(first.errors_by_class.is_empty());
@@ -140,19 +126,12 @@ async fn stages_run_in_order_with_exact_accounting() {
     // Tokens: 50 per request, provider-reported; throughput over wall-clock time.
     assert_eq!(first.output_tokens.value, 150);
     assert_eq!(second.output_tokens.value, 400);
-    assert_eq!(
-        second.output_tokens.provenance,
-        Provenance::ProviderReported
-    );
+    assert_eq!(second.output_tokens.provenance, Provenance::ProviderReported);
     let tps = second.tokens_per_second.unwrap();
     assert!((tps.value - 400.0 / (second.duration_ms / 1000.0)).abs() < 1e-6);
     // Stage 1 is serial (>= 60 ms); stage 2 runs 4 at a time (>= 40 ms, well under serial 160 ms).
     assert!(first.duration_ms >= 60.0, "{}", first.duration_ms);
-    assert!(
-        (40.0..150.0).contains(&second.duration_ms),
-        "{}",
-        second.duration_ms
-    );
+    assert!((40.0..150.0).contains(&second.duration_ms), "{}", second.duration_ms);
 
     // Cost: (100 × 10 + 50 × 20) / 1e6 = 0.002 per request, estimated.
     let cost = second.cost_usd.unwrap();
@@ -182,9 +161,7 @@ async fn errors_are_counted_by_class_against_the_mock() {
     .await;
     let client = Arc::new(OpenAiCompatible::new(Endpoint::new(server.base_url())).unwrap());
     let plan = LoadPlan::new(request(), vec![stage(2, 9)]);
-    let report = run_load(client, &plan, CancellationToken::new(), |_| {})
-        .await
-        .unwrap();
+    let report = run_load(client, &plan, CancellationToken::new(), |_| {}).await.unwrap();
 
     assert_eq!(report.stop_reason, StopReason::Completed);
     assert_eq!(server.request_count(), 9);
@@ -196,10 +173,7 @@ async fn errors_are_counted_by_class_against_the_mock() {
     // Five successes of three chunks each, counted from the stream: estimated.
     assert_eq!(s.output_tokens.value, 15);
     assert_eq!(s.output_tokens.provenance, Provenance::Estimated);
-    assert_eq!(
-        s.tokens_per_second.unwrap().provenance,
-        Provenance::Estimated
-    );
+    assert_eq!(s.tokens_per_second.unwrap().provenance, Provenance::Estimated);
     assert!(s.e2e_ms.is_some() && s.ttft_ms.is_some());
     // No pricing, no cost.
     assert!(s.cost_usd.is_none() && report.cost_usd.is_none());
@@ -234,9 +208,7 @@ async fn abort_stops_the_run_and_skips_later_stages() {
     let provider = FakeProvider::new(30, 10, 10);
     let cancel = CancellationToken::new();
     cancel.cancel();
-    let report = run_load(provider.clone(), &plan, cancel, |_| {})
-        .await
-        .unwrap();
+    let report = run_load(provider.clone(), &plan, cancel, |_| {}).await.unwrap();
     assert_eq!((report.stop_reason, report.count), (StopReason::Aborted, 0));
     assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
 }
@@ -288,29 +260,21 @@ async fn spend_cap_reserves_worst_case_cost_of_requests_in_flight() {
     let report = run_load(provider.clone(), &plan, CancellationToken::new(), |_| {})
         .await
         .unwrap();
-    assert_eq!(
-        (report.stop_reason, report.count),
-        (StopReason::SpendCap, 0)
-    );
+    assert_eq!((report.stop_reason, report.count), (StopReason::SpendCap, 0));
     assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn max_duration_stops_the_run() {
     let provider = FakeProvider::new(40, 10, 10);
-    let plan = LoadPlan::new(request(), vec![stage(1, 1_000)])
-        .with_max_duration(Duration::from_millis(220));
+    let plan = LoadPlan::new(request(), vec![stage(1, 1_000)]).with_max_duration(Duration::from_millis(220));
     let report = run_load(provider, &plan, CancellationToken::new(), |_| {})
         .await
         .unwrap();
     assert_eq!(report.stop_reason, StopReason::MaxDuration);
     // 220 ms / 40 ms per request: at most 5 finish, and at least a couple do.
     assert!((2..=5).contains(&report.count), "{} requests", report.count);
-    assert!(
-        (220.0..600.0).contains(&report.duration_ms),
-        "{}",
-        report.duration_ms
-    );
+    assert!((220.0..600.0).contains(&report.duration_ms), "{}", report.duration_ms);
 }
 
 #[tokio::test(flavor = "multi_thread")]

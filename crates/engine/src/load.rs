@@ -107,11 +107,7 @@ impl LoadPlan {
         if self.stages.is_empty() {
             return Err(PlanError::NoStages);
         }
-        if let Some(i) = self
-            .stages
-            .iter()
-            .position(|s| s.concurrency == 0 || s.requests == 0)
-        {
+        if let Some(i) = self.stages.iter().position(|s| s.concurrency == 0 || s.requests == 0) {
             return Err(PlanError::EmptyStage(i));
         }
         if self.max_cost_usd.is_some() && self.pricing.is_none() {
@@ -132,11 +128,7 @@ impl LoadPlan {
     ///
     /// Pass the tokens you expect per request; `max_tokens` is the safe upper
     /// bound for the completion side.
-    pub fn forecast(
-        &self,
-        expected_prompt_tokens: u64,
-        expected_completion_tokens: u64,
-    ) -> Option<Forecast> {
+    pub fn forecast(&self, expected_prompt_tokens: u64, expected_completion_tokens: u64) -> Option<Forecast> {
         self.pricing.as_ref().map(|pricing| {
             forecast(
                 pricing,
@@ -280,9 +272,7 @@ pub async fn run_load<P: Provider>(
 ) -> Result<LoadReport, PlanError> {
     plan.validate()?;
     let started = Instant::now();
-    let deadline = plan
-        .max_duration_ms
-        .map(|ms| started + Duration::from_millis(ms));
+    let deadline = plan.max_duration_ms.map(|ms| started + Duration::from_millis(ms));
     let worst_case = plan.worst_case_request_usd();
     let request = Arc::new(plan.request.clone());
 
@@ -308,15 +298,10 @@ pub async fn run_load<P: Provider>(
                 stop = Some(StopReason::MaxDuration);
             }
             // Top up to `concurrency` requests in flight, budget permitting.
-            while stop.is_none()
-                && launched < stage.requests
-                && in_flight.len() < stage.concurrency as usize
-            {
+            while stop.is_none() && launched < stage.requests && in_flight.len() < stage.concurrency as usize {
                 if let Some(cap) = plan.max_cost_usd {
                     let reserved = (in_flight.len() + 1) as f64 * worst_case;
-                    if spent >= cap
-                        || (in_flight.is_empty() && spent + reserved > cap + EPSILON_USD)
-                    {
+                    if spent >= cap || (in_flight.is_empty() && spent + reserved > cap + EPSILON_USD) {
                         stop = Some(StopReason::SpendCap);
                         break;
                     }
@@ -356,12 +341,7 @@ pub async fn run_load<P: Provider>(
         }
         in_flight.shutdown().await;
 
-        let summary = acc.summary(
-            index,
-            stage,
-            stage_started.elapsed(),
-            plan.pricing.is_some(),
-        );
+        let summary = acc.summary(index, stage, stage_started.elapsed(), plan.pricing.is_some());
         on_event(LoadEvent::StageFinished(summary.clone()));
         stages.push(summary);
         if stop.is_some() {
@@ -393,10 +373,7 @@ fn ms(duration: Duration) -> f64 {
 /// A provider task that panicked is reported as a stream failure, not propagated.
 fn task_failure(request: &ChatRequest, error: &tokio::task::JoinError) -> RequestResult {
     RequestResult::from_observation(Observation {
-        outcome: Outcome::failure(
-            FailureClass::Stream,
-            format!("request task failed: {error}"),
-        ),
+        outcome: Outcome::failure(FailureClass::Stream, format!("request task failed: {error}")),
         started_at_unix_ms: 0,
         model_requested: request.model.clone(),
         prompt_chars: request.prompt_chars(),
@@ -492,10 +469,7 @@ mod tests {
             concurrency: 0,
             requests: 4,
         };
-        assert_eq!(
-            plan(vec![stage, empty]).validate(),
-            Err(PlanError::EmptyStage(1))
-        );
+        assert_eq!(plan(vec![stage, empty]).validate(), Err(PlanError::EmptyStage(1)));
         assert_eq!(
             plan(vec![stage]).with_max_cost_usd(1.0).validate(),
             Err(PlanError::CapWithoutPricing)

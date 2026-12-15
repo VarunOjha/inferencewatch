@@ -122,9 +122,7 @@ impl MockServer {
     }
 
     /// Starts a server whose behavior depends on the zero-based request index.
-    pub async fn start_with(
-        behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
-    ) -> Self {
+    pub async fn start_with(behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static) -> Self {
         Self::start_on(SocketAddr::from(([127, 0, 0, 1], 0)), behavior)
             .await
             .expect("bind mock server")
@@ -138,10 +136,7 @@ impl MockServer {
         Ok(Self::serve(TcpListener::bind(addr).await?, behavior))
     }
 
-    fn serve(
-        listener: TcpListener,
-        behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
-    ) -> Self {
+    fn serve(listener: TcpListener, behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static) -> Self {
         let addr = listener.local_addr().expect("mock server address");
         let requests = Arc::new(Mutex::new(Vec::new()));
         let behavior: Arc<BehaviorFn> = Arc::new(behavior);
@@ -150,8 +145,7 @@ impl MockServer {
         let recorded = requests.clone();
         let accept_loop = tokio::spawn(async move {
             while let Ok((socket, _)) = listener.accept().await {
-                let (behavior, recorded, counter) =
-                    (behavior.clone(), recorded.clone(), counter.clone());
+                let (behavior, recorded, counter) = (behavior.clone(), recorded.clone(), counter.clone());
                 tokio::spawn(async move {
                     let _ = serve_connection(socket, &*behavior, &recorded, &counter).await;
                 });
@@ -211,10 +205,7 @@ async fn serve_connection(
 }
 
 /// Reads one HTTP/1.1 request. `None` when the client closed the connection.
-async fn read_request(
-    socket: &mut TcpStream,
-    buffer: &mut Vec<u8>,
-) -> std::io::Result<Option<RecordedRequest>> {
+async fn read_request(socket: &mut TcpStream, buffer: &mut Vec<u8>) -> std::io::Result<Option<RecordedRequest>> {
     let head_end = loop {
         if let Some(pos) = buffer.windows(4).position(|w| w == b"\r\n\r\n") {
             break pos + 4;
@@ -232,10 +223,7 @@ async fn read_request(
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_owned()))
         .collect();
-    let length: usize = headers
-        .get("content-length")
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
+    let length: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
     while buffer.len() < head_end + length {
         if socket.read_buf(buffer).await? == 0 {
             return Ok(None);
@@ -302,11 +290,7 @@ async fn respond(socket: &mut TcpStream, b: &MockBehavior) -> std::io::Result<bo
             return Ok(false);
         }
         if b.error_event_after == Some(i) {
-            send(
-                socket,
-                r#"{"error":{"message":"mock stream error","code":502}}"#,
-            )
-            .await?;
+            send(socket, r#"{"error":{"message":"mock stream error","code":502}}"#).await?;
             socket.write_all(b"0\r\n\r\n").await?;
             return Ok(true);
         }
@@ -316,11 +300,7 @@ async fn respond(socket: &mut TcpStream, b: &MockBehavior) -> std::io::Result<bo
             b.inter_token_delay
         })
         .await;
-        send(
-            socket,
-            &event(json!({ "content": b.chunk_text }), Value::Null),
-        )
-        .await?;
+        send(socket, &event(json!({ "content": b.chunk_text }), Value::Null)).await?;
     }
     if b.drop_after_chunks == Some(b.chunks) {
         return Ok(false);

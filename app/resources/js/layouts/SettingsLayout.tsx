@@ -29,6 +29,9 @@ export function SettingsLayout({ title, summary, children }: Props) {
                     <Tab href="/settings/budget" active={path.startsWith('/settings/budget')}>
                         Budgets and safeguards
                     </Tab>
+                    <Tab href="/settings/alerts" active={path.startsWith('/settings/alerts')}>
+                        Alerts
+                    </Tab>
                     {isAdmin && (
                         <>
                             <div className={`${labelClass} px-3 pt-2.5 pb-1`}>Instance · admin only</div>

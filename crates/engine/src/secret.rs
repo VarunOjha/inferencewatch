@@ -85,18 +85,12 @@ mod tests {
     #[test]
     fn scrub_removes_the_key_from_text() {
         let key = ApiKey::new(" sk-abc ");
-        assert_eq!(
-            key.scrub("bad key sk-abc given"),
-            "bad key [REDACTED] given"
-        );
+        assert_eq!(key.scrub("bad key sk-abc given"), "bad key [REDACTED] given");
     }
 
     #[test]
     fn from_env_reports_missing_variable() {
         let err = ApiKey::from_env("IW_TEST_SURELY_UNSET_VARIABLE").unwrap_err();
-        assert_eq!(
-            err,
-            ApiKeyError::Missing("IW_TEST_SURELY_UNSET_VARIABLE".into())
-        );
+        assert_eq!(err, ApiKeyError::Missing("IW_TEST_SURELY_UNSET_VARIABLE".into()));
     }
 }

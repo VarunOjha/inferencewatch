@@ -9,9 +9,8 @@ use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
 use inferencewatch_engine::{
-    ApiKey, CancellationToken, ChatRequest, Endpoint, LoadEvent, LoadPlan, LoadReport, Metric,
-    OPENROUTER_BASE_URL, OpenAiCompatible, Outcome, Pricing, Provenance, Provider, RequestResult,
-    Stage, StageSummary, StopReason,
+    ApiKey, CancellationToken, ChatRequest, Endpoint, LoadEvent, LoadPlan, LoadReport, Metric, OPENROUTER_BASE_URL,
+    OpenAiCompatible, Outcome, Pricing, Provenance, Provider, RequestResult, Stage, StageSummary, StopReason,
 };
 
 mod output;
@@ -183,15 +182,9 @@ async fn probe(args: ProbeArgs) -> Result<bool, String> {
     if target.json {
         let mut json = serde_json::to_value(&result).map_err(|e| e.to_string())?;
         json["cost"] = serde_json::to_value(cost).map_err(|e| e.to_string())?;
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?
-        );
+        println!("{}", serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?);
     } else {
-        print!(
-            "{}",
-            output::probe_table(&target.base_url, &result, cost.as_ref())
-        );
+        print!("{}", output::probe_table(&target.base_url, &result, cost.as_ref()));
     }
     Ok(result.is_success())
 }
@@ -212,8 +205,8 @@ async fn bench(args: BenchArgs) -> Result<bool, String> {
     plan.pricing = target.pricing();
     plan.max_cost_usd = args.max_cost;
     if let Some(seconds) = args.max_duration {
-        let duration = Duration::try_from_secs_f64(seconds)
-            .map_err(|_| "--max-duration must be a positive number of seconds")?;
+        let duration =
+            Duration::try_from_secs_f64(seconds).map_err(|_| "--max-duration must be a positive number of seconds")?;
         plan = plan.with_max_duration(duration);
     }
     plan.validate().map_err(|e| e.to_string())?;
@@ -250,10 +243,7 @@ async fn bench(args: BenchArgs) -> Result<bool, String> {
     .map_err(|e| e.to_string())?;
 
     if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
-        );
+        println!("{}", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?);
     } else {
         print!("{}", output::bench_footer(&report));
     }
@@ -290,12 +280,8 @@ async fn mock(args: MockArgs) -> Result<bool, String> {
         let slow = if noise(3) < 0.05 { 3.0 } else { 1.0 };
 
         MockBehavior {
-            first_token_delay: Duration::from_millis(
-                (ttft_ms as f64 * (0.7 + 0.6 * noise(4)) * slow) as u64,
-            ),
-            inter_token_delay: Duration::from_millis(
-                (inter_token_ms as f64 * (0.8 + 0.4 * noise(5))) as u64,
-            ),
+            first_token_delay: Duration::from_millis((ttft_ms as f64 * (0.7 + 0.6 * noise(4)) * slow) as u64),
+            inter_token_delay: Duration::from_millis((inter_token_ms as f64 * (0.8 + 0.4 * noise(5))) as u64),
             chunks: tokens,
             usage: Some((24, tokens as u64)),
             provider: Some("mock".into()),
@@ -305,13 +291,8 @@ async fn mock(args: MockArgs) -> Result<bool, String> {
     .await
     .map_err(|error| format!("cannot listen on {listen}: {error}"))?;
 
-    eprintln!(
-        "mock provider listening on {listen} (base URL {})",
-        server.base_url()
-    );
-    tokio::signal::ctrl_c()
-        .await
-        .map_err(|error| error.to_string())?;
+    eprintln!("mock provider listening on {listen} (base URL {})", server.base_url());
+    tokio::signal::ctrl_c().await.map_err(|error| error.to_string())?;
 
     Ok(true)
 }

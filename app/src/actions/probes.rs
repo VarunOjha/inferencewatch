@@ -8,6 +8,7 @@ use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::time::ToSpan;
 
+use crate::actions::incidents;
 use crate::jobs::RunProbe;
 use crate::models::{Credential, Endpoint, EndpointStatus, Sample, Setting, User};
 use crate::services::spend;
@@ -77,6 +78,8 @@ pub async fn run(endpoint: &mut Endpoint) -> laravel::Result<Result<Sample, Bloc
             .await?;
         }
 
+        incidents::budget_blocked(endpoint, blocked).await?;
+
         return Ok(Err(blocked));
     }
 
@@ -104,6 +107,7 @@ pub async fn run(endpoint: &mut Endpoint) -> laravel::Result<Result<Sample, Bloc
         last_probed_at: sample.measured_at
     })
     .await?;
+    incidents::evaluate(endpoint, &sample).await?;
 
     Ok(Ok(sample))
 }

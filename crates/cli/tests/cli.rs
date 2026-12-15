@@ -68,10 +68,7 @@ async fn probe_json_reports_metrics_with_provenance() {
     assert_eq!(json["metrics"]["ttft_ms"]["provenance"], "measured");
     assert!(json["metrics"]["ttft_ms"]["value"].as_f64().unwrap() >= 30.0);
     assert_eq!(json["metrics"]["output_tokens"]["value"], 6);
-    assert_eq!(
-        json["metrics"]["output_tokens"]["provenance"],
-        "provider_reported"
-    );
+    assert_eq!(json["metrics"]["output_tokens"]["provenance"], "provider_reported");
     assert_eq!(json["cost"]["provenance"], "estimated");
     // (10 × 1 + 6 × 2) / 1e6
     assert!((json["cost"]["usd"].as_f64().unwrap() - 0.000022).abs() < 1e-12);
@@ -91,11 +88,7 @@ async fn probe_table_labels_every_metric() {
         ..MockBehavior::default()
     })
     .await;
-    let out = iw(
-        &["probe", "--base-url", &server.base_url(), "--model", "m"],
-        &[],
-    )
-    .await;
+    let out = iw(&["probe", "--base-url", &server.base_url(), "--model", "m"], &[]).await;
     assert!(out.status.success(), "{}", stderr(&out));
     let table = stdout(&out);
     for line in ["TTFT", "end-to-end latency", "inter-token p95"] {
@@ -110,10 +103,7 @@ async fn probe_table_labels_every_metric() {
         let row = table.lines().find(|l| l.starts_with(line)).unwrap();
         assert!(row.ends_with("[E]"), "{row}");
     }
-    let row = table
-        .lines()
-        .find(|l| l.starts_with("model served"))
-        .unwrap();
+    let row = table.lines().find(|l| l.starts_with("model served")).unwrap();
     assert!(row.ends_with("[R]"), "{row}");
     // No key was configured, none was sent.
     assert!(!server.requests()[0].headers.contains_key("authorization"));
@@ -127,11 +117,7 @@ async fn probe_failure_exits_non_zero() {
     })
     .await;
     let base_url = server.base_url();
-    let out = iw(
-        &["probe", "--base-url", &base_url, "--model", "m", "--json"],
-        &[],
-    )
-    .await;
+    let out = iw(&["probe", "--base-url", &base_url, "--model", "m", "--json"], &[]).await;
     assert_eq!(out.status.code(), Some(1));
     let json: Value = serde_json::from_str(&stdout(&out)).unwrap();
     assert_eq!(json["outcome"]["status"], "failure");
@@ -140,11 +126,7 @@ async fn probe_failure_exits_non_zero() {
 
     let out = iw(&["probe", "--base-url", &base_url, "--model", "m"], &[]).await;
     assert_eq!(out.status.code(), Some(1));
-    assert!(
-        stdout(&out).contains("failure (rate_limited)"),
-        "{}",
-        stdout(&out)
-    );
+    assert!(stdout(&out).contains("failure (rate_limited)"), "{}", stdout(&out));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -200,24 +182,15 @@ async fn bench_runs_one_stage_per_concurrency_level() {
     assert!(out.status.success(), "{}", stderr(&out));
     let json: Value = serde_json::from_str(&stdout(&out)).unwrap();
     assert_eq!(json["stop_reason"], "completed");
-    assert_eq!(
-        (json["count"].as_u64(), json["errors"].as_u64()),
-        (Some(12), Some(0))
-    );
+    assert_eq!((json["count"].as_u64(), json["errors"].as_u64()), (Some(12), Some(0)));
     let stages = json["stages"].as_array().unwrap();
     assert_eq!(stages.len(), 2);
     assert_eq!(
-        (
-            stages[0]["concurrency"].as_u64(),
-            stages[0]["count"].as_u64()
-        ),
+        (stages[0]["concurrency"].as_u64(), stages[0]["count"].as_u64()),
         (Some(1), Some(6))
     );
     assert_eq!(
-        (
-            stages[1]["concurrency"].as_u64(),
-            stages[1]["count"].as_u64()
-        ),
+        (stages[1]["concurrency"].as_u64(), stages[1]["count"].as_u64()),
         (Some(3), Some(6))
     );
     assert!(stages[1]["ttft_ms"]["p95"].is_number() && stages[1]["e2e_ms"]["p99"].is_number());

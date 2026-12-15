@@ -74,8 +74,8 @@ impl OpenAiCompatible {
         headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
         headers.insert(ACCEPT, HeaderValue::from_static("text/event-stream"));
         if let Some(key) = endpoint.api_key() {
-            let mut value = HeaderValue::from_str(&format!("Bearer {}", key.expose()))
-                .map_err(|_| ClientError::InvalidApiKey)?;
+            let mut value =
+                HeaderValue::from_str(&format!("Bearer {}", key.expose())).map_err(|_| ClientError::InvalidApiKey)?;
             value.set_sensitive(true);
             headers.insert(AUTHORIZATION, value);
         }
@@ -219,10 +219,7 @@ impl OpenAiCompatible {
                 }
                 Ok(None) if state.finish_reason.is_some() => return Outcome::Success,
                 Ok(None) => {
-                    return Outcome::failure(
-                        FailureClass::Stream,
-                        "stream closed before [DONE] or a finish_reason",
-                    );
+                    return Outcome::failure(FailureClass::Stream, "stream closed before [DONE] or a finish_reason");
                 }
                 Err(e) => {
                     let class = if e.is_timeout() {
@@ -354,13 +351,9 @@ mod tests {
     #[test]
     fn empty_and_role_only_deltas_are_not_content() {
         let mut s = State::default();
-        s.on_event(
-            r#"{"choices":[{"delta":{"role":"assistant","content":""}}]}"#,
-            1.0,
-        )
-        .unwrap();
-        s.on_event(r#"{"choices":[{"delta":{"content":null}}]}"#, 2.0)
+        s.on_event(r#"{"choices":[{"delta":{"role":"assistant","content":""}}]}"#, 1.0)
             .unwrap();
+        s.on_event(r#"{"choices":[{"delta":{"content":null}}]}"#, 2.0).unwrap();
         s.on_event("not json", 2.5).unwrap();
         assert!(s.timings.first_token_ms.is_none());
         s.on_event(
@@ -368,11 +361,8 @@ mod tests {
             3.0,
         )
         .unwrap();
-        s.on_event(
-            r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"usage":null}"#,
-            4.0,
-        )
-        .unwrap();
+        s.on_event(r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"usage":null}"#, 4.0)
+            .unwrap();
         s.on_event(
             r#"{"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":2}}"#,
             5.0,
@@ -396,10 +386,7 @@ mod tests {
     fn error_event_is_a_stream_error() {
         let mut s = State::default();
         let err = s
-            .on_event(
-                r#"{"error":{"message":"upstream overloaded","code":502}}"#,
-                1.0,
-            )
+            .on_event(r#"{"error":{"message":"upstream overloaded","code":502}}"#, 1.0)
             .unwrap_err();
         assert!(err.contains("upstream overloaded"));
     }

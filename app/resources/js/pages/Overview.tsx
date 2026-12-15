@@ -5,18 +5,20 @@ import { Card, EmptyState, labelClass, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
 import { milliseconds, price, usd } from '@/lib/format';
 import { grid } from '@/lib/series';
-import type { Beat, Endpoint, Point, Summary } from '@/types';
+import { IncidentList } from '@/components/IncidentList';
+import type { Beat, Endpoint, Incident, Point, Summary } from '@/types';
 
 interface Props {
     endpoints: Endpoint[];
     summaries: Summary[];
     series: Point[];
     beats: Beat[];
+    incidents: Incident[];
     spend: { today: number; month: number; monthlyBudget: number };
     paused: { instance: boolean; user: boolean };
 }
 
-export default function Overview({ endpoints, summaries, series, beats, spend, paused }: Props) {
+export default function Overview({ endpoints, summaries, series, beats, incidents, spend, paused }: Props) {
     usePoll(15_000);
 
     if (endpoints.length === 0) {
@@ -142,97 +144,117 @@ export default function Overview({ endpoints, summaries, series, beats, spend, p
                 </Card>
             </div>
 
-            <Card
-                title="Endpoints"
-                aside={
-                    <Link href="/endpoints" className="text-xs text-accent">
-                        Open explorer →
-                    </Link>
-                }
-            >
-                <div className="overflow-x-auto">
-                    <table
-                        aria-label="Endpoint performance, last 24 hours"
-                        className="w-full min-w-[820px] border-separate border-spacing-0"
-                    >
-                        <thead>
-                            <tr>
-                                <th scope="col" className={th}>
-                                    Endpoint
-                                </th>
-                                <th scope="col" className={th}>
-                                    Status
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    TTFT p50
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    TPOT
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    Tok/s
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    E2E p95
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    Errors
-                                </th>
-                                <th scope="col" className={`${th} text-right`}>
-                                    $ / 1M in · out
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {endpoints.map((endpoint) => {
-                                const summary = summaryOf(endpoint);
-                                const errors = summary?.total
-                                    ? ((summary.total - summary.ok) / summary.total) * 100
-                                    : null;
+            <div className="flex flex-wrap items-start gap-3">
+                <Card
+                    title="Endpoints"
+                    className="min-w-0 flex-[2_1_520px]"
+                    aside={
+                        <Link href="/endpoints" className="text-xs text-accent">
+                            Open explorer →
+                        </Link>
+                    }
+                >
+                    <div className="overflow-x-auto">
+                        <table
+                            aria-label="Endpoint performance, last 24 hours"
+                            className="w-full min-w-[820px] border-separate border-spacing-0"
+                        >
+                            <thead>
+                                <tr>
+                                    <th scope="col" className={th}>
+                                        Endpoint
+                                    </th>
+                                    <th scope="col" className={th}>
+                                        Status
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        TTFT p50
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        TPOT
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        Tok/s
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        E2E p95
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        Errors
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        $ / 1M in · out
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {endpoints.map((endpoint) => {
+                                    const summary = summaryOf(endpoint);
+                                    const errors = summary?.total
+                                        ? ((summary.total - summary.ok) / summary.total) * 100
+                                        : null;
 
-                                return (
-                                    <tr key={endpoint.id}>
-                                        <th scope="row" className={`${td} text-left font-medium`}>
-                                            <Link
-                                                href={`/endpoints/${endpoint.id}`}
-                                                className="text-ink hover:text-accent"
+                                    return (
+                                        <tr key={endpoint.id}>
+                                            <th scope="row" className={`${td} text-left font-medium`}>
+                                                <Link
+                                                    href={`/endpoints/${endpoint.id}`}
+                                                    className="text-ink hover:text-accent"
+                                                >
+                                                    {endpoint.name}
+                                                </Link>
+                                                <div className="num text-[11px] font-normal text-ink-3">
+                                                    {endpoint.model}
+                                                </div>
+                                            </th>
+                                            <td className={td}>
+                                                <StatusChip
+                                                    status={endpoint.probe_enabled ? endpoint.status : 'paused'}
+                                                />
+                                            </td>
+                                            <td className={`${td} num text-right text-ink`}>
+                                                {milliseconds(summary?.ttftP50 ?? null)}
+                                            </td>
+                                            <td className={`${td} num text-right`}>
+                                                {milliseconds(summary?.tpot ?? null)}
+                                            </td>
+                                            <td className={`${td} num text-right`}>
+                                                {summary?.tokensPerSecond?.toFixed(1) ?? '—'}
+                                            </td>
+                                            <td className={`${td} num text-right`}>
+                                                {milliseconds(summary?.e2eP95 ?? null)}
+                                            </td>
+                                            <td
+                                                className={`${td} num text-right ${errors !== null && errors > 1 ? 'text-bad' : ''}`}
                                             >
-                                                {endpoint.name}
-                                            </Link>
-                                            <div className="num text-[11px] font-normal text-ink-3">
-                                                {endpoint.model}
-                                            </div>
-                                        </th>
-                                        <td className={td}>
-                                            <StatusChip status={endpoint.probe_enabled ? endpoint.status : 'paused'} />
-                                        </td>
-                                        <td className={`${td} num text-right text-ink`}>
-                                            {milliseconds(summary?.ttftP50 ?? null)}
-                                        </td>
-                                        <td className={`${td} num text-right`}>
-                                            {milliseconds(summary?.tpot ?? null)}
-                                        </td>
-                                        <td className={`${td} num text-right`}>
-                                            {summary?.tokensPerSecond?.toFixed(1) ?? '—'}
-                                        </td>
-                                        <td className={`${td} num text-right`}>
-                                            {milliseconds(summary?.e2eP95 ?? null)}
-                                        </td>
-                                        <td
-                                            className={`${td} num text-right ${errors !== null && errors > 1 ? 'text-bad' : ''}`}
-                                        >
-                                            {errors === null ? '—' : `${errors.toFixed(1)}%`}
-                                        </td>
-                                        <td className={`${td} num text-right text-ink-3`}>
-                                            {price(endpoint.input_price)} · {price(endpoint.output_price)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            </Card>
+                                                {errors === null ? '—' : `${errors.toFixed(1)}%`}
+                                            </td>
+                                            <td className={`${td} num text-right text-ink-3`}>
+                                                {price(endpoint.input_price)} · {price(endpoint.output_price)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
+
+                <Card
+                    title="Incidents"
+                    className="min-w-0 flex-[1_1_300px]"
+                    aside={
+                        <span className="num text-xs text-ink-3">
+                            {incidents.filter((incident) => incident.resolved_at === null).length} open
+                        </span>
+                    }
+                >
+                    <IncidentList
+                        incidents={incidents}
+                        empty="No incidents. Rules watch for downtime, rate limiting, TTFT regressions and budget stops."
+                    />
+                </Card>
+            </div>
 
             <ProvenanceKey />
         </AppLayout>

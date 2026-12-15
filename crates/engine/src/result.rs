@@ -244,10 +244,7 @@ fn derive_metrics(obs: &Observation) -> Metrics {
         _ => Metric::estimated(value),
     };
 
-    let generation_ms = t
-        .first_token_ms
-        .filter(|_| success)
-        .map(|first| t.end_ms - first);
+    let generation_ms = t.first_token_ms.filter(|_| success).map(|first| t.end_ms - first);
     let tokens = output_tokens.map_or(0, |m| m.value);
     let tpot_ms = generation_ms
         .filter(|_| tokens > 1)
@@ -367,9 +364,7 @@ mod tests {
         };
         let r = RequestResult::from_observation(observation(None, outcome));
         let json = serde_json::to_string(&r).unwrap();
-        assert!(
-            json.contains(r#""status":"failure""#) && json.contains(r#""class":"rate_limited""#)
-        );
+        assert!(json.contains(r#""status":"failure""#) && json.contains(r#""class":"rate_limited""#));
         assert_eq!(serde_json::from_str::<RequestResult>(&json).unwrap(), r);
     }
 }

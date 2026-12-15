@@ -208,10 +208,7 @@ impl ChatRequest {
     /// Number of characters across all message contents. Used to estimate
     /// prompt tokens when the provider reports no usage.
     pub fn prompt_chars(&self) -> u64 {
-        self.messages
-            .iter()
-            .map(|m| m.content.chars().count() as u64)
-            .sum()
+        self.messages.iter().map(|m| m.content.chars().count() as u64).sum()
     }
 }
 

@@ -58,8 +58,7 @@ impl Pricing {
 
     /// Usage × price, in US dollars.
     pub fn cost_usd(&self, prompt_tokens: u64, completion_tokens: u64) -> f64 {
-        (prompt_tokens as f64 * self.input_per_mtok_usd
-            + completion_tokens as f64 * self.output_per_mtok_usd)
+        (prompt_tokens as f64 * self.input_per_mtok_usd + completion_tokens as f64 * self.output_per_mtok_usd)
             / 1_000_000.0
     }
 
@@ -74,10 +73,7 @@ impl Pricing {
         let (prompt_tokens, completion_tokens) = match result.usage {
             _ if !billed => (0, 0),
             Some(usage) => (usage.prompt_tokens, usage.completion_tokens),
-            None => (
-                estimate_prompt_tokens(result.prompt_chars),
-                result.content_chunks(),
-            ),
+            None => (estimate_prompt_tokens(result.prompt_chars), result.content_chunks()),
         };
         CostEstimate {
             usd: self.cost_usd(prompt_tokens, completion_tokens),
@@ -171,10 +167,7 @@ mod tests {
     #[test]
     fn forecast_multiplies_requests_tokens_and_price() {
         let f = forecast(&Pricing::new(0.5, 1.5), 60, 100, 200);
-        assert_eq!(
-            (f.requests, f.prompt_tokens, f.completion_tokens),
-            (60, 6_000, 12_000)
-        );
+        assert_eq!((f.requests, f.prompt_tokens, f.completion_tokens), (60, 6_000, 12_000));
         // 6000 × 0.5 / 1e6 + 12000 × 1.5 / 1e6
         assert!(close(f.usd, 0.021), "{}", f.usd);
         assert_eq!(f.provenance, Provenance::Estimated);

@@ -4,8 +4,7 @@ use std::time::Duration;
 
 use inferencewatch_engine::mock::{MockBehavior, MockServer};
 use inferencewatch_engine::{
-    ApiKey, ChatRequest, Endpoint, FailureClass, Metric, OpenAiCompatible, Outcome, Provenance,
-    Provider, RequestResult,
+    ApiKey, ChatRequest, Endpoint, FailureClass, Metric, OpenAiCompatible, Outcome, Provenance, Provider, RequestResult,
 };
 
 const KEY: &str = "sk-test-0123456789-secret";
@@ -87,12 +86,7 @@ async fn timings_match_injected_delays() {
     for gap in &gaps.gaps_ms {
         assert_between(*gap, 25.0, 150.0, "inter-token gap");
     }
-    assert_between(
-        gaps.gaps_ms.iter().sum::<f64>(),
-        200.0,
-        200.0,
-        "sum of gaps",
-    );
+    assert_between(gaps.gaps_ms.iter().sum::<f64>(), 200.0, 200.0, "sum of gaps");
     assert!(gaps.p50_ms <= gaps.p95_ms && gaps.p95_ms <= gaps.max_ms);
 
     // TPOT = (t_end - t_first) / (11 - 1); generation took ~200 ms.
@@ -101,11 +95,7 @@ async fn timings_match_injected_delays() {
     assert_between(tpot.value, 20.0, 20.0, "TPOT");
     let tps = m.tokens_per_second.unwrap();
     assert!((tps.value - 11.0 / ((e2e.value - ttft.value) / 1000.0)).abs() < 1e-9);
-    assert!(
-        tps.value > 27.0 && tps.value <= 55.0,
-        "tokens/s = {}",
-        tps.value
-    );
+    assert!(tps.value > 27.0 && tps.value <= 55.0, "tokens/s = {}", tps.value);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -125,10 +115,7 @@ async fn usage_present_is_provider_reported() {
     assert_eq!((usage.prompt_tokens, usage.completion_tokens), (21, 9));
     assert_eq!(r.content_chunks(), 4);
     assert_eq!(r.metrics.tpot_ms.unwrap().provenance, Provenance::Measured);
-    assert_eq!(
-        r.metrics.tokens_per_second.unwrap().provenance,
-        Provenance::Measured
-    );
+    assert_eq!(r.metrics.tokens_per_second.unwrap().provenance, Provenance::Measured);
     assert_eq!(r.metrics.ttft_ms.unwrap().provenance, Provenance::Measured);
 
     assert_eq!(r.upstream_provider.as_deref(), Some("MockUpstream"));
@@ -152,10 +139,7 @@ async fn usage_absent_counts_chunks_as_estimate() {
     assert_eq!(r.metrics.output_tokens, Some(Metric::estimated(7)));
     assert_eq!(r.metrics.prompt_tokens, None);
     assert_eq!(r.metrics.tpot_ms.unwrap().provenance, Provenance::Estimated);
-    assert_eq!(
-        r.metrics.tokens_per_second.unwrap().provenance,
-        Provenance::Estimated
-    );
+    assert_eq!(r.metrics.tokens_per_second.unwrap().provenance, Provenance::Estimated);
     // Timings stay measured.
     assert_eq!(r.metrics.ttft_ms.unwrap().provenance, Provenance::Measured);
     assert_eq!(r.metrics.e2e_ms.unwrap().provenance, Provenance::Measured);
@@ -206,10 +190,7 @@ async fn http_4xx_is_classified() {
     let (r, _server) = probe(MockBehavior::error(401), request()).await;
     let (class, message, retry) = failure(&r);
     assert_eq!(class, FailureClass::Http4xx);
-    assert!(
-        message.contains("401") && message.contains("mock error"),
-        "{message}"
-    );
+    assert!(message.contains("401") && message.contains("mock error"), "{message}");
     assert_eq!(retry, None);
     assert_eq!(r.http_status, Some(401));
     assert!(r.timings.headers_ms.is_some() && r.timings.end_ms > 0.0);
@@ -325,10 +306,7 @@ async fn timeout_mid_stream_keeps_partial_timings() {
     assert_eq!(r.http_status, Some(200));
     assert_between(r.metrics.ttft_ms.unwrap().value, 40.0, 250.0, "TTFT");
     let chunks = r.timings.chunks_ms.len();
-    assert!(
-        (1..=3).contains(&chunks),
-        "{chunks} chunks before the timeout"
-    );
+    assert!((1..=3).contains(&chunks), "{chunks} chunks before the timeout");
     assert_between(r.timings.end_ms, 400.0, 300.0, "time of failure");
     assert!(r.metrics.e2e_ms.is_none());
 }

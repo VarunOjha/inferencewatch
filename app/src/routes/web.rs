@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{
-    budget, credentials, disabled_users, password, profile, signup_policy, user_invites, users,
+    alerts, budget, credentials, disabled_users, password, profile, signup_policy, user_invites, users,
 };
 use crate::http::handlers::{endpoint_probes, endpoints, invitations, overview, registrations, sections, sessions};
 use crate::http::middleware::{ensure_active, require_admin};
@@ -35,6 +35,9 @@ pub fn routes(route: &mut Router) {
         route.get("/settings", profile::show);
         route.patch("/settings/profile", profile::update);
         route.put("/settings/password", password::update);
+        route.get("/settings/alerts", alerts::show);
+        route.put("/settings/alerts", alerts::update);
+        route.post("/settings/alerts/test", alerts::test);
         route.get("/settings/budget", budget::show);
         route.put("/settings/budget", budget::update);
         route.get("/settings/credentials", credentials::index);

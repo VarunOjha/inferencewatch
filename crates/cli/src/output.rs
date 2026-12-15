@@ -17,12 +17,7 @@ fn row(out: &mut String, label: &str, value: impl AsRef<str>, provenance: Option
 
 fn metric_row(out: &mut String, label: &str, metric: Option<Metric<f64>>, unit: &str) {
     match metric {
-        Some(m) => row(
-            out,
-            label,
-            format!("{:.1} {unit}", m.value),
-            Some(m.provenance),
-        ),
+        Some(m) => row(out, label, format!("{:.1} {unit}", m.value), Some(m.provenance)),
         None => row(out, label, "-", None),
     }
 }
@@ -56,12 +51,7 @@ pub fn probe_table(base_url: &str, r: &RequestResult, cost: Option<&CostEstimate
     let reported = Some(Provenance::ProviderReported);
     let text = |value: Option<&String>| value.map_or("-", String::as_str).to_owned();
     match r.http_status {
-        Some(status) => row(
-            o,
-            "HTTP status",
-            status.to_string(),
-            Some(Provenance::Measured),
-        ),
+        Some(status) => row(o, "HTTP status", status.to_string(), Some(Provenance::Measured)),
         None => row(o, "HTTP status", "-", None),
     }
     row(
@@ -111,12 +101,7 @@ pub fn probe_table(base_url: &str, r: &RequestResult, cost: Option<&CostEstimate
         Some(Provenance::Measured),
     );
     if let Some(cost) = cost {
-        row(
-            o,
-            "cost",
-            format!("${:.6}", cost.usd),
-            Some(cost.provenance),
-        );
+        row(o, "cost", format!("${:.6}", cost.usd), Some(cost.provenance));
     }
     out
 }
@@ -145,14 +130,12 @@ pub fn bench_row(s: &StageSummary) -> String {
             |p| format!("{:.0} / {:.0} / {:.0}", p.p50, p.p95, p.p99),
         )
     };
-    let throughput = s.tokens_per_second.map_or_else(
-        || "-".to_owned(),
-        |m| format!("{:.1} {}", m.value, tag(m.provenance)),
-    );
-    let cost = s.cost_usd.map_or_else(
-        || "-".to_owned(),
-        |m| format!("{:.6} {}", m.value, tag(m.provenance)),
-    );
+    let throughput = s
+        .tokens_per_second
+        .map_or_else(|| "-".to_owned(), |m| format!("{:.1} {}", m.value, tag(m.provenance)));
+    let cost = s
+        .cost_usd
+        .map_or_else(|| "-".to_owned(), |m| format!("{:.6} {}", m.value, tag(m.provenance)));
     let mut out = format!(
         "{:>5} {:>5} {:>5} {:>5} {:>4}  {:<30} {:<30} {:>12} {:>14}\n",
         s.stage + 1,
@@ -179,9 +162,9 @@ pub fn bench_footer(report: &LoadReport) -> String {
         StopReason::SpendCap => "stopped: spend cap reached",
         StopReason::MaxDuration => "stopped: maximum duration reached",
     };
-    let cost = report.cost_usd.map_or_else(String::new, |m| {
-        format!(", cost ${:.6} {}", m.value, tag(m.provenance))
-    });
+    let cost = report
+        .cost_usd
+        .map_or_else(String::new, |m| format!(", cost ${:.6} {}", m.value, tag(m.provenance)));
     format!(
         "{stop}: {} requests, {} errors, {:.1} s{cost}\n",
         report.count,

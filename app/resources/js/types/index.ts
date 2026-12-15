@@ -110,3 +110,15 @@ export interface Sample {
     error: string | null;
     measured_at: string;
 }
+
+export type IncidentKind = 'down' | 'rate_limited' | 'ttft_regression' | 'budget';
+
+export interface Incident {
+    id: number;
+    endpoint_id: number;
+    kind: IncidentKind;
+    title: string;
+    detail: string;
+    opened_at: string;
+    resolved_at: string | null;
+}

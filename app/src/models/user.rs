@@ -41,6 +41,8 @@ pub struct User {
     pub monthly_budget: Decimal,
     #[default]
     pub probes_paused: bool,
+    #[serde(skip)]
+    pub webhook_url: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

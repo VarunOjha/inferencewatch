@@ -37,16 +37,10 @@ pub mod stats;
 pub use client::{ClientError, OpenAiCompatible, Provider};
 pub use cost::{CostEstimate, Forecast, Pricing, forecast};
 pub use endpoint::{
-    ChatRequest, DEFAULT_TIMEOUT, Endpoint, Message, OLLAMA_BASE_URL, OPENROUTER_BASE_URL,
-    VLLM_BASE_URL,
+    ChatRequest, DEFAULT_TIMEOUT, Endpoint, Message, OLLAMA_BASE_URL, OPENROUTER_BASE_URL, VLLM_BASE_URL,
 };
-pub use load::{
-    LoadEvent, LoadPlan, LoadReport, PlanError, RequestRecord, Stage, StageSummary, StopReason,
-    run_load,
-};
-pub use result::{
-    FailureClass, InterTokenStats, Metrics, Observation, Outcome, RequestResult, Timings, Usage,
-};
+pub use load::{LoadEvent, LoadPlan, LoadReport, PlanError, RequestRecord, Stage, StageSummary, StopReason, run_load};
+pub use result::{FailureClass, InterTokenStats, Metrics, Observation, Outcome, RequestResult, Timings, Usage};
 pub use secret::{ApiKey, ApiKeyError};
 pub use stats::Percentiles;
 /// Cancellation token used to abort a load run (re-exported from `tokio-util`).
