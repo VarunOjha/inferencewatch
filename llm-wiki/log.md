@@ -23,3 +23,4 @@
 | 2026-12-15 | m8-analytics | app | Compare, Analytics (e2e trend, hour-of-day heatmap, daily spend), retention setting + nightly prune; 5 tests | ✅ |
 | 2026-12-15 | m9-api | app | `/api/v1` read-only with hashed bearer tokens (`RequestGuard`), `public/openapi.yaml`, API tokens page; 5 tests | ✅ |
 | 2026-12-15 | release | docs | README, roadmap, architecture, security, findings notes and screenshots updated; workspace total 113 tests, `scripts/check.sh` passes | ✅ |
+| 2026-12-15 | polish | frontend | `ModelPicker` combobox on Add endpoint (search, filters, prices, context, keyboard); confirmed the page receives the live OpenRouter catalog (470 models); checked in headless Chrome | ✅ |

@@ -1,18 +1,11 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { type CatalogModel, ModelPicker } from '@/components/ModelPicker';
 import { ProbePolicyFields } from '@/components/ProbePolicyFields';
 import { Button, buttonClass, Card, Field, Input, Provenance, Select } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
 import { price } from '@/lib/format';
 import type { Credential, Provider } from '@/types';
-
-interface CatalogModel {
-    id: string;
-    name: string;
-    contextLength: number | null;
-    inputPrice: number | null;
-    outputPrice: number | null;
-}
 
 interface Props {
     credentials: Credential[];
@@ -22,6 +15,8 @@ interface Props {
 export default function Create({ credentials, catalog }: Props) {
     const [provider, setProvider] = useState<Provider>('openrouter');
     const [model, setModel] = useState('');
+    const [name, setName] = useState('');
+    const [nameEdited, setNameEdited] = useState(false);
     const usable = credentials.filter((credential) => credential.provider === provider);
     const listed = provider === 'openrouter' ? catalog.find((entry) => entry.id === model) : undefined;
     const expensive = listed?.outputPrice !== undefined && listed.outputPrice !== null && listed.outputPrice > 5;
@@ -93,37 +88,49 @@ export default function Create({ credentials, catalog }: Props) {
                             )}
 
                             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+                                {provider === 'openrouter' ? (
+                                    <ModelPicker
+                                        catalog={catalog}
+                                        value={model}
+                                        onChange={setModel}
+                                        onPick={(picked) => {
+                                            if (!nameEdited) {
+                                                setName(picked.id.slice(picked.id.indexOf('/') + 1));
+                                            }
+                                        }}
+                                        error={errors.model}
+                                    />
+                                ) : (
+                                    <Field label="Model" error={errors.model} hint="The model name the server expects">
+                                        <Input
+                                            type="text"
+                                            name="model"
+                                            required
+                                            value={model}
+                                            onChange={(event) => setModel(event.target.value)}
+                                            placeholder="llama3.2"
+                                            autoComplete="off"
+                                        />
+                                    </Field>
+                                )}
                                 <Field
-                                    label="Model"
-                                    error={errors.model}
-                                    hint={
-                                        provider === 'openrouter'
-                                            ? `Type to search ${catalog.length || 'the'} OpenRouter models`
-                                            : 'The model name the server expects'
-                                    }
+                                    label="Display name"
+                                    error={errors.name}
+                                    hint="How it appears in lists and charts"
                                 >
                                     <Input
                                         type="text"
-                                        name="model"
+                                        name="name"
                                         required
-                                        value={model}
-                                        onChange={(event) => setModel(event.target.value)}
-                                        list={provider === 'openrouter' ? 'catalog' : undefined}
-                                        placeholder={provider === 'openrouter' ? 'openai/gpt-4o-mini' : 'llama3.2'}
-                                        autoComplete="off"
+                                        placeholder="gpt-4o-mini"
+                                        value={name}
+                                        onChange={(event) => {
+                                            setName(event.target.value);
+                                            setNameEdited(true);
+                                        }}
                                     />
                                 </Field>
-                                <Field label="Display name" error={errors.name}>
-                                    <Input type="text" name="name" required placeholder="gpt-4o-mini" />
-                                </Field>
                             </div>
-                            <datalist id="catalog">
-                                {catalog.map((entry) => (
-                                    <option key={entry.id} value={entry.id}>
-                                        {entry.name}
-                                    </option>
-                                ))}
-                            </datalist>
 
                             {listed && (
                                 <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-ink-3">

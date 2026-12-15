@@ -23,3 +23,4 @@ All notable changes are recorded here. The format follows
 - Benchmark workspace: concurrency sweeps with server-checked cost forecast, hard stop, live progress, abort, baseline comparison and CSV/JSON export.
 - Compare page, Analytics page (latency trend, hour-of-day heatmap, daily spend, incidents) and an admin retention setting with a nightly prune.
 - Read-only `/api/v1` with hashed bearer tokens and an OpenAPI 3.1 document at `/openapi.yaml`.
+- Add endpoint: a searchable model picker over the live OpenRouter catalog (name, id, prices, context size, free and low-cost filters, keyboard navigation) replaces the plain browser datalist; picking a model fills the display name.
