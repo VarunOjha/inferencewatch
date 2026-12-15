@@ -38,6 +38,9 @@ export function SettingsLayout({ title, summary, children }: Props) {
                             <Tab href="/settings/users" active={path.startsWith('/settings/users')}>
                                 Users and invites
                             </Tab>
+                            <Tab href="/settings/retention" active={path.startsWith('/settings/retention')}>
+                                Data retention
+                            </Tab>
                         </>
                     )}
                 </nav>

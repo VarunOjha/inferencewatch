@@ -17,6 +17,45 @@ pub struct Setting {
 impl Setting {
     const PROBES_PAUSED: &'static str = "probes_paused";
 
+    const RETENTION_DAYS: &'static str = "retention_days";
+    pub const DEFAULT_RETENTION_DAYS: i64 = 90;
+
+    /// How long raw measurements are kept before the nightly prune deletes them.
+    pub async fn retention_days() -> laravel::Result<i64> {
+        let saved = Setting::query()
+            .filter(Setting::key.eq(Self::RETENTION_DAYS))
+            .first()
+            .await?;
+
+        Ok(saved
+            .and_then(|setting| setting.value.parse().ok())
+            .unwrap_or(Self::DEFAULT_RETENTION_DAYS))
+    }
+
+    pub async fn keep_samples_for(days: i64) -> laravel::Result<()> {
+        match Setting::query()
+            .filter(Setting::key.eq(Self::RETENTION_DAYS))
+            .first()
+            .await?
+        {
+            Some(mut setting) => {
+                update!(setting {
+                    value: days.to_string()
+                })
+                .await?;
+            }
+            None => {
+                create!(Setting {
+                    key: Self::RETENTION_DAYS,
+                    value: days.to_string()
+                })
+                .await?;
+            }
+        }
+
+        Ok(())
+    }
+
     /// The admin's instance-wide kill switch: nothing is sent to any provider while it is on.
     pub async fn probes_paused() -> laravel::Result<bool> {
         let saved = Setting::query()
