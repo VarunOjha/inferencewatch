@@ -1,7 +1,6 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
-use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -37,8 +36,6 @@ pub struct User {
     #[default]
     pub status: UserStatus,
     pub last_seen_at: Option<Timestamp>,
-    #[default]
-    pub monthly_budget: Decimal,
     #[default]
     pub probes_paused: bool,
     #[serde(skip)]

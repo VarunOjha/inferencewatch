@@ -1,17 +1,14 @@
 use std::time::Duration;
 
 use inferencewatch_engine::{
-    ApiKey, ChatRequest, Endpoint as Target, FailureClass, OpenAiCompatible, Outcome, Pricing, Provider as _,
-    RequestResult,
+    ApiKey, ChatRequest, Endpoint as Target, FailureClass, OpenAiCompatible, Outcome, Provider as _, RequestResult,
 };
 use laravel::model::{create, update};
-use laravel::numeric::Decimal;
 use laravel::time::ToSpan;
 
 use crate::actions::incidents;
 use crate::jobs::RunProbe;
 use crate::models::{Credential, Endpoint, EndpointStatus, Sample, Setting, User};
-use crate::services::spend;
 
 const FAILURES_BEFORE_DOWN: i32 = 3;
 
@@ -21,8 +18,6 @@ pub enum Blocked {
     InstancePaused,
     UserPaused,
     OwnerInactive,
-    EndpointBudget,
-    MonthlyBudget,
 }
 
 impl Blocked {
@@ -31,8 +26,6 @@ impl Blocked {
             Self::InstancePaused => "An admin has paused all probes on this instance.",
             Self::UserPaused => "Your probes are paused. Resume them under Settings.",
             Self::OwnerInactive => "The account that owns this endpoint is not active.",
-            Self::EndpointBudget => "This endpoint has used its daily budget.",
-            Self::MonthlyBudget => "Your monthly budget is used up.",
         }
     }
 }
@@ -66,20 +59,11 @@ pub async fn dispatch_due() -> laravel::Result<u64> {
     Ok(queued)
 }
 
-/// Send one probe unless a safeguard blocks it, and record the result.
+/// Send one probe unless a pause switch blocks it, and record the result.
 pub async fn run(endpoint: &mut Endpoint) -> laravel::Result<Result<Sample, Blocked>> {
     let owner = User::find_or_fail(endpoint.user_id).await?;
 
-    if let Some(blocked) = blocked(endpoint, &owner).await? {
-        if matches!(blocked, Blocked::EndpointBudget | Blocked::MonthlyBudget) {
-            update!(endpoint {
-                status: EndpointStatus::OverBudget
-            })
-            .await?;
-        }
-
-        incidents::budget_blocked(endpoint, blocked).await?;
-
+    if let Some(blocked) = blocked(&owner).await? {
         return Ok(Err(blocked));
     }
 
@@ -112,7 +96,8 @@ pub async fn run(endpoint: &mut Endpoint) -> laravel::Result<Result<Sample, Bloc
     Ok(Ok(sample))
 }
 
-pub async fn blocked(endpoint: &Endpoint, owner: &User) -> laravel::Result<Option<Blocked>> {
+/// The pause switches: the admin's for the whole instance, and the owner's own.
+pub async fn blocked(owner: &User) -> laravel::Result<Option<Blocked>> {
     if Setting::probes_paused().await? {
         return Ok(Some(Blocked::InstancePaused));
     }
@@ -123,19 +108,6 @@ pub async fn blocked(endpoint: &Endpoint, owner: &User) -> laravel::Result<Optio
 
     if owner.probes_paused {
         return Ok(Some(Blocked::UserPaused));
-    }
-
-    // Free and local endpoints never spend, so a budget cannot block them...
-    if pricing(endpoint).is_none_or(|pricing| pricing.input_per_mtok_usd == 0.0 && pricing.output_per_mtok_usd == 0.0) {
-        return Ok(None);
-    }
-
-    if spend::endpoint_today(endpoint).await? >= amount(&endpoint.daily_budget) {
-        return Ok(Some(Blocked::EndpointBudget));
-    }
-
-    if spend::user_month(owner).await? >= amount(&owner.monthly_budget) {
-        return Ok(Some(Blocked::MonthlyBudget));
     }
 
     Ok(None)
@@ -165,16 +137,6 @@ pub fn probe_request(endpoint: &Endpoint) -> ChatRequest {
         .with_timeout(Duration::from_secs(endpoint.probe_timeout_seconds.max(1) as u64))
 }
 
-pub fn pricing(endpoint: &Endpoint) -> Option<Pricing> {
-    match (&endpoint.input_price, &endpoint.output_price) {
-        (None, None) => None,
-        (input, output) => Some(Pricing::new(
-            input.as_ref().map_or(0.0, amount),
-            output.as_ref().map_or(0.0, amount),
-        )),
-    }
-}
-
 /// Store one engine result as a sample.
 pub async fn record(
     endpoint: &Endpoint,
@@ -190,7 +152,6 @@ pub async fn record(
             Some(message.chars().take(500).collect::<String>()),
         ),
     };
-    let cost = pricing(endpoint).map_or(0.0, |pricing| pricing.estimate(result).usd);
     let tokens = |value: u64| i32::try_from(value).unwrap_or(i32::MAX);
 
     create!(Sample {
@@ -210,7 +171,6 @@ pub async fn record(
         prompt_tokens: metrics.prompt_tokens.as_ref().map(|metric| tokens(metric.value)),
         completion_tokens: metrics.output_tokens.as_ref().map(|metric| tokens(metric.value)),
         tokens_reported: result.usage.is_some(),
-        cost,
         upstream: result.upstream_provider.clone(),
         error,
         measured_at: laravel::now(),
@@ -222,8 +182,4 @@ async fn send(endpoint: &Endpoint) -> laravel::Result<RequestResult> {
     let client = client(endpoint).await?;
 
     Ok(client.chat(&probe_request(endpoint)).await)
-}
-
-pub fn amount(value: &Decimal) -> f64 {
-    value.to_string().parse().unwrap_or(0.0)
 }

@@ -34,25 +34,10 @@ export function interval(seconds: number): string {
     return seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
 }
 
-/** Price per million tokens, as the provider lists it. */
-export function price(value: string | number | null): string {
-    if (value === null) {
-        return '—';
-    }
-
-    const amount = Number(value);
-
-    return amount === 0 ? 'free' : `$${amount.toFixed(amount < 1 ? 3 : 2)}`;
-}
-
 export function milliseconds(value: number | null): string {
     if (value === null) {
         return '—';
     }
 
     return value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${Math.round(value)} ms`;
-}
-
-export function usd(value: string | number | null, digits = 4): string {
-    return value === null ? '—' : `$${Number(value).toFixed(digits)}`;
 }

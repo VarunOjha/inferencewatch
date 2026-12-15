@@ -7,7 +7,6 @@ const statuses: Record<EndpointStatus, { tone: 'ok' | 'warn' | 'bad' | 'muted'; 
     degraded: { tone: 'warn', label: 'Degraded' },
     rate_limited: { tone: 'warn', label: 'Rate limited' },
     down: { tone: 'bad', label: 'Down' },
-    over_budget: { tone: 'warn', label: 'Budget reached' },
     paused: { tone: 'muted', label: 'Paused' },
 };
 

@@ -1,11 +1,10 @@
 use laravel::inertia::{self, HttpResponse, Inertia, Page, props};
 use laravel::model::{create, update};
-use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::models::{Credential, Endpoint, ProbePrompt, Provider, Sample, User};
-use crate::services::{metrics, spend};
+use crate::services::metrics;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -25,21 +24,11 @@ pub struct NewEndpoint {
     probe_prompt: ProbePrompt,
     #[validate(required, min_value(1), max_value(1_024))]
     probe_max_tokens: i32,
-    #[validate(required, min_value(0), max_value(1_000))]
-    daily_budget: Decimal,
-    #[validate(min_value(0), max_value(100_000))]
-    input_price: Option<Decimal>,
-    #[validate(min_value(0), max_value(100_000))]
-    output_price: Option<Decimal>,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct EditEndpoint {
-    #[validate(min_value(0), max_value(100_000))]
-    input_price: Option<Decimal>,
-    #[validate(min_value(0), max_value(100_000))]
-    output_price: Option<Decimal>,
     #[validate(required, max_length(80))]
     name: String,
     #[serde(default)]
@@ -52,8 +41,6 @@ pub struct EditEndpoint {
     probe_max_tokens: i32,
     #[validate(required, min_value(5), max_value(300))]
     probe_timeout_seconds: i32,
-    #[validate(required, min_value(0), max_value(1_000))]
-    daily_budget: Decimal,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -99,15 +86,6 @@ pub async fn store(
                 invalid!(credential_id => "This credential is not an OpenRouter key.");
             }
 
-            // Budgets work on prices, so a paid provider cannot be left unpriced. Free models are priced 0...
-            if form.input_price.is_none() {
-                invalid!(input_price => "Enter the input price per million tokens (0 for a free model).");
-            }
-
-            if form.output_price.is_none() {
-                invalid!(output_price => "Enter the output price per million tokens (0 for a free model).");
-            }
-
             Provider::OPENROUTER_BASE_URL.to_owned()
         }
         Provider::OpenaiCompatible => {
@@ -126,12 +104,9 @@ pub async fn store(
         provider: form.provider,
         base_url,
         model: form.model.trim(),
-        input_price: form.input_price,
-        output_price: form.output_price,
         probe_interval_seconds: form.probe_interval_seconds,
         probe_prompt: form.probe_prompt,
         probe_max_tokens: form.probe_max_tokens,
-        daily_budget: form.daily_budget,
         next_probe_at: laravel::now(),
     })
     .await?;
@@ -158,11 +133,10 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         .limit(60)
         .get()
         .await?;
-    let spent_today = spend::endpoint_today(&endpoint).await?;
 
     Ok(inertia::render(
         "endpoints/Show",
-        props! { endpoint, credential, summary, series, samples, spentToday => spent_today },
+        props! { endpoint, credential, summary, series, samples },
     ))
 }
 
@@ -176,14 +150,11 @@ pub async fn update(
 
     update!(endpoint {
         name: &form.name,
-        input_price: form.input_price,
-        output_price: form.output_price,
         probe_enabled: form.probe_enabled,
         probe_interval_seconds: form.probe_interval_seconds,
         probe_prompt: form.probe_prompt,
         probe_max_tokens: form.probe_max_tokens,
         probe_timeout_seconds: form.probe_timeout_seconds,
-        daily_budget: form.daily_budget,
     })
     .await?;
 

@@ -3,7 +3,7 @@ import { Heartbeat } from '@/components/charts';
 import { StatusChip, td, th } from '@/components/endpoint';
 import { buttonClass, Card, EmptyState, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { interval, milliseconds, price, timeFromNow } from '@/lib/format';
+import { interval, milliseconds, timeFromNow } from '@/lib/format';
 import { type Beat, type Endpoint, providerLabels, type Summary } from '@/types';
 
 interface Props {
@@ -36,7 +36,7 @@ export default function Index({ endpoints, summaries, beats }: Props) {
                     <div className="overflow-x-auto">
                         <table
                             aria-label="Registered endpoints"
-                            className="w-full min-w-[980px] border-separate border-spacing-0"
+                            className="w-full min-w-[860px] border-separate border-spacing-0"
                         >
                             <thead>
                                 <tr>
@@ -51,9 +51,6 @@ export default function Index({ endpoints, summaries, beats }: Props) {
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         Probe
-                                    </th>
-                                    <th scope="col" className={`${th} text-right`}>
-                                        $ / 1M in · out <Provenance kind="U" />
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         TTFT p50 <Provenance kind="M" />
@@ -86,9 +83,6 @@ export default function Index({ endpoints, summaries, beats }: Props) {
                                         </td>
                                         <td className={`${td} num text-right`}>
                                             {interval(endpoint.probe_interval_seconds)}
-                                        </td>
-                                        <td className={`${td} num text-right text-ink-3`}>
-                                            {price(endpoint.input_price)} · {price(endpoint.output_price)}
                                         </td>
                                         <td className={`${td} num text-right text-ink`}>
                                             {milliseconds(

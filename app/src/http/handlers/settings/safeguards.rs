@@ -1,17 +1,12 @@
 use laravel::inertia::{self, HttpResponse, Inertia, Page, props};
 use laravel::model::update;
-use laravel::numeric::Decimal;
 use laravel::prelude::*;
 
-use crate::actions::probes::amount;
 use crate::models::{Setting, User};
-use crate::services::spend;
 
 #[laravel::input]
 #[validate(authenticated)]
-pub struct UpdateBudget {
-    #[validate(required, min_value(0), max_value(100_000))]
-    monthly_budget: Decimal,
+pub struct UpdateSafeguards {
     #[serde(default)]
     probes_paused: bool,
 }
@@ -25,15 +20,10 @@ pub struct InstancePause {
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
-        "settings/Budget",
+        "settings/Safeguards",
         props! {
-            monthlyBudget => amount(&user.monthly_budget),
             probesPaused => user.probes_paused,
             instancePaused => Setting::probes_paused().await?,
-            spend => props! {
-                today => spend::user_today(&user).await?,
-                month => spend::user_month(&user).await?,
-            },
         },
     ))
 }
@@ -41,15 +31,20 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     inertia: Inertia,
-    Valid(form): Valid<UpdateBudget>,
+    Valid(form): Valid<UpdateSafeguards>,
 ) -> laravel::Result<HttpResponse> {
     update!(user {
-        monthly_budget: form.monthly_budget,
         probes_paused: form.probes_paused
     })
     .await?;
 
-    Ok(inertia.flash("toast", "Budget and safeguards saved.").back())
+    let message = if form.probes_paused {
+        "Your probes are paused."
+    } else {
+        "Your probes are running again."
+    };
+
+    Ok(inertia.flash("toast", message).back())
 }
 
 /// The admin's instance-wide kill switch.

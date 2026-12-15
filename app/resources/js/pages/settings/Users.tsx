@@ -257,10 +257,7 @@ export default function Users({ users, invites, signupMode }: Props) {
                 <Card title="What each role can do" className="min-w-0 flex-[2_1_300px]">
                     <RoleNotes
                         name="Member"
-                        items={[
-                            'Own endpoints, provider keys, budgets, alerts and benchmarks',
-                            'Sees only their own data',
-                        ]}
+                        items={['Own endpoints, provider keys, alerts and benchmarks', 'Sees only their own data']}
                     />
                     <RoleNotes
                         name="Admin"
@@ -268,7 +265,7 @@ export default function Users({ users, invites, signupMode }: Props) {
                             'Everything a member can do',
                             'Invite, disable and remove users; change roles',
                             'Instance settings and the global pause switch',
-                            "Sees per-user spend totals, never another user's keys or results",
+                            "Never sees another user's keys or results",
                         ]}
                     />
                 </Card>

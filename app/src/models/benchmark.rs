@@ -12,7 +12,6 @@ pub enum BenchmarkStatus {
     Running,
     Completed,
     Aborted,
-    SpendCap,
     MaxDuration,
     Failed,
 }
@@ -36,11 +35,6 @@ pub struct Benchmark {
     #[default]
     pub prompt: ProbePrompt,
     pub max_tokens: i32,
-    pub max_cost: f64,
-    #[default]
-    pub forecast_cost: f64,
-    #[default]
-    pub cost: f64,
     pub requests_total: i32,
     #[default]
     pub requests_done: i32,

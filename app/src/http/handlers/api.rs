@@ -37,7 +37,7 @@ pub async fn endpoint(
     Ok(Json(json!({ "data": Endpoint::owned(&user, id).await? })))
 }
 
-/// Aggregates over the window. Timings are measured; `cost` is estimated.
+/// Aggregates over the window. Timings are measured.
 pub async fn summary(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<u64>,

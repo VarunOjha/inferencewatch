@@ -54,4 +54,4 @@ Themes switch with a `data-theme` attribute on `<html>`; a third option follows 
 
 ## Navigation
 
-Sidebar: Overview, Endpoints, Compare, Benchmarks, Analytics, Settings. The sidebar footer shows the month's budget use and the signed-in user. Settings is split into "Your account" and "Instance · admin only" (users and invites, data retention).
+Sidebar: Overview, Endpoints, Compare, Benchmarks, Analytics, Settings. The sidebar footer shows the signed-in user. Settings is split into "Your account" and "Instance · admin only" (users and invites, data retention).

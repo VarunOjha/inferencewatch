@@ -17,14 +17,7 @@ export interface SharedProps {
 }
 
 export type Provider = 'openrouter' | 'openai_compatible';
-export type EndpointStatus =
-    | 'unknown'
-    | 'operational'
-    | 'degraded'
-    | 'rate_limited'
-    | 'down'
-    | 'over_budget'
-    | 'paused';
+export type EndpointStatus = 'unknown' | 'operational' | 'degraded' | 'rate_limited' | 'down' | 'paused';
 export type ProbePrompt = 'short' | 'medium' | 'long';
 
 export interface Credential {
@@ -44,14 +37,11 @@ export interface Endpoint {
     base_url: string;
     model: string;
     status: EndpointStatus;
-    input_price: string | null;
-    output_price: string | null;
     probe_enabled: boolean;
     probe_interval_seconds: number;
     probe_prompt: ProbePrompt;
     probe_max_tokens: number;
     probe_timeout_seconds: number;
-    daily_budget: string;
     consecutive_failures: number;
     last_probed_at: string | null;
     next_probe_at: string | null;
@@ -76,7 +66,6 @@ export interface Summary {
     tpot: number | null;
     itlP95: number | null;
     tokensPerSecond: number | null;
-    cost: number;
 }
 
 export interface Point {
@@ -86,7 +75,6 @@ export interface Point {
     p99: number | null;
     total: number;
     ok: number;
-    cost: number;
 }
 
 export interface Beat {
@@ -105,13 +93,12 @@ export interface Sample {
     tokens_per_second: number | null;
     completion_tokens: number | null;
     tokens_reported: boolean;
-    cost: number;
     upstream: string | null;
     error: string | null;
     measured_at: string;
 }
 
-export type IncidentKind = 'down' | 'rate_limited' | 'ttft_regression' | 'budget';
+export type IncidentKind = 'down' | 'rate_limited' | 'ttft_regression';
 
 export interface Incident {
     id: number;
@@ -123,7 +110,7 @@ export interface Incident {
     resolved_at: string | null;
 }
 
-export type BenchmarkStatus = 'queued' | 'running' | 'completed' | 'aborted' | 'spend_cap' | 'max_duration' | 'failed';
+export type BenchmarkStatus = 'queued' | 'running' | 'completed' | 'aborted' | 'max_duration' | 'failed';
 
 export interface StageSummary {
     stage: number;
@@ -134,7 +121,6 @@ export interface StageSummary {
     ttft_ms: { p50: number; p95: number; p99: number } | null;
     e2e_ms: { p50: number; p95: number; p99: number } | null;
     tokens_per_second: { value: number } | null;
-    cost_usd: { value: number } | null;
     duration_ms: number;
 }
 
@@ -146,9 +132,6 @@ export interface Benchmark {
     requests_per_stage: number;
     prompt: ProbePrompt;
     max_tokens: number;
-    max_cost: number;
-    forecast_cost: number;
-    cost: number;
     requests_total: number;
     requests_done: number;
     errors: number;

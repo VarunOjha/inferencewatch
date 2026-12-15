@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{
-    alerts, api_tokens, budget, credentials, disabled_users, password, profile, retention, signup_policy, user_invites,
-    users,
+    alerts, api_tokens, credentials, disabled_users, password, profile, retention, safeguards, signup_policy,
+    user_invites, users,
 };
 use crate::http::handlers::{
     analytics, benchmarks, compare, endpoint_probes, endpoints, invitations, overview, registrations, sessions,
@@ -49,8 +49,8 @@ pub fn routes(route: &mut Router) {
         route.get("/settings/api-tokens", api_tokens::index);
         route.post("/settings/api-tokens", api_tokens::store);
         route.delete("/settings/api-tokens/{token}", api_tokens::destroy);
-        route.get("/settings/budget", budget::show);
-        route.put("/settings/budget", budget::update);
+        route.get("/settings/safeguards", safeguards::show);
+        route.put("/settings/safeguards", safeguards::update);
         route.get("/settings/credentials", credentials::index);
         route.post("/settings/credentials", credentials::store);
         route.delete("/settings/credentials/{credential}", credentials::destroy);
@@ -65,7 +65,7 @@ pub fn routes(route: &mut Router) {
             route.post("/invites", user_invites::store);
             route.delete("/invites/{invite}", user_invites::destroy);
             route.put("/signup-policy", signup_policy::update);
-            route.put("/instance-pause", budget::pause_instance);
+            route.put("/instance-pause", safeguards::pause_instance);
             route.get("/retention", retention::show);
             route.put("/retention", retention::update);
         });

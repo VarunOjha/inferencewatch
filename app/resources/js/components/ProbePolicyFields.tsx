@@ -48,21 +48,6 @@ export function ProbePolicyFields({ errors, endpoint, withTimeout = false }: Pro
                     />
                 </Field>
             )}
-            <Field
-                label="Daily budget (USD)"
-                error={errors.daily_budget}
-                hint="Probes pause for the day once this endpoint has spent it."
-            >
-                <Input
-                    type="number"
-                    name="daily_budget"
-                    min={0}
-                    max={1000}
-                    step="0.01"
-                    required
-                    defaultValue={endpoint?.daily_budget ?? '0.25'}
-                />
-            </Field>
         </div>
     );
 }

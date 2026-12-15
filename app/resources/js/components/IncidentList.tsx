@@ -5,7 +5,6 @@ const tones: Record<IncidentKind, string> = {
     down: 'text-bad',
     rate_limited: 'text-warn',
     ttft_regression: 'text-warn',
-    budget: 'text-accent',
 };
 
 export function IncidentList({ incidents, empty }: { incidents: Incident[]; empty: string }) {

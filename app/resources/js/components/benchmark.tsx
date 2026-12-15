@@ -6,7 +6,6 @@ const statuses: Record<BenchmarkStatus, { tone: 'ok' | 'warn' | 'bad' | 'accent'
     running: { tone: 'accent', label: 'Running' },
     completed: { tone: 'ok', label: 'Completed' },
     aborted: { tone: 'muted', label: 'Aborted' },
-    spend_cap: { tone: 'warn', label: 'Stopped at spend limit' },
     max_duration: { tone: 'warn', label: 'Stopped at time limit' },
     failed: { tone: 'bad', label: 'Failed' },
 };

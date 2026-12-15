@@ -24,3 +24,10 @@ All notable changes are recorded here. The format follows
 - Compare page, Analytics page (latency trend, hour-of-day heatmap, daily spend, incidents) and an admin retention setting with a nightly prune.
 - Read-only `/api/v1` with hashed bearer tokens and an OpenAPI 3.1 document at `/openapi.yaml`.
 - Add endpoint: the model id and its prices are typed in by the user. InferenceWatch no longer fetches OpenRouter's model catalog; prices can be edited on the endpoint page and are tagged "entered by you".
+
+### Removed
+- Prices, cost estimates and spend budgets, everywhere in the web application: price fields, cost on samples and benchmarks, daily and monthly budgets, the benchmark cost forecast and hard stop, the budget incident rule, the daily spend chart, and cost fields in the API and exports. InferenceWatch targets self-hosted model servers, where there is no per-token price. Pause switches and benchmark load limits remain. A migration drops the columns.
+- Settings → "Budgets and safeguards" is now "Safeguards" at `/settings/safeguards`.
+
+### Changed
+- Add endpoint defaults to OpenAI-compatible; OpenRouter is the second option.

@@ -3,10 +3,9 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions::{benchmarks as runs, probes};
+use crate::actions::probes;
 use crate::jobs::RunBenchmark;
 use crate::models::{Benchmark, BenchmarkStatus, Endpoint, ProbePrompt, Sample, User};
-use crate::services::spend;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -21,8 +20,6 @@ pub struct NewBenchmark {
     prompt: ProbePrompt,
     #[validate(required, min_value(1), max_value(2_048))]
     max_tokens: i32,
-    #[validate(required, min_value(0), max_value(1_000))]
-    max_cost: f64,
     #[serde(default)]
     confirmed: bool,
 }
@@ -39,12 +36,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .limit(30)
         .get()
         .await?;
-    let remaining = (probes::amount(&user.monthly_budget) - spend::user_month(&user).await?).max(0.0);
 
-    Ok(inertia::render(
-        "benchmarks/Index",
-        props! { endpoints, benchmarks, budgetRemaining => remaining },
-    ))
+    Ok(inertia::render("benchmarks/Index", props! { endpoints, benchmarks }))
 }
 
 pub async fn store(
@@ -61,7 +54,7 @@ pub async fn store(
         invalid!(confirmed => "Confirm that you want to send these requests.");
     }
 
-    if let Some(blocked) = probes::blocked(&endpoint, &user).await? {
+    if let Some(blocked) = probes::blocked(&user).await? {
         invalid!(endpoint_id => blocked.message());
     }
 
@@ -78,47 +71,18 @@ pub async fn store(
     }
 
     let total = levels.len() as i32 * form.requests_per_stage;
-    let mut benchmark = create!(Benchmark {
+    let benchmark = create!(Benchmark {
         user_id: user.id,
         endpoint_id: endpoint.id,
         concurrency: levels.iter().map(u32::to_string).collect::<Vec<_>>().join(","),
         requests_per_stage: form.requests_per_stage,
         prompt: form.prompt,
         max_tokens: form.max_tokens,
-        max_cost: form.max_cost,
         requests_total: total,
         stages: serde_json::json!([]),
     })
     .await?;
 
-    let forecast = runs::forecast(&benchmark, &endpoint);
-    let remaining = probes::amount(&user.monthly_budget) - spend::user_month(&user).await?;
-
-    // The server recomputes the forecast, so a tampered form cannot talk its way past the limits...
-    let refusal = if forecast > form.max_cost {
-        Some(format!(
-            "The estimated cost (${forecast:.4}) is above your hard stop (${:.4}). Raise the stop or shrink the run.",
-            form.max_cost
-        ))
-    } else if forecast > remaining {
-        Some(format!(
-            "The estimated cost (${forecast:.4}) is more than what is left of your monthly budget (${:.4}).",
-            remaining.max(0.0)
-        ))
-    } else {
-        None
-    };
-
-    if let Some(message) = refusal {
-        benchmark.delete().await?;
-
-        invalid!(max_cost => message);
-    }
-
-    update!(benchmark {
-        forecast_cost: forecast
-    })
-    .await?;
     RunBenchmark {
         benchmark_id: benchmark.id,
     }
@@ -210,14 +174,14 @@ pub async fn export(
     }
 
     let mut csv = String::from(
-        "stage,outcome,http_status,ttft_ms,e2e_ms,tpot_ms,tokens_per_second,prompt_tokens,completion_tokens,tokens_source,cost_usd_estimated,measured_at\n",
+        "stage,outcome,http_status,ttft_ms,e2e_ms,tpot_ms,tokens_per_second,prompt_tokens,completion_tokens,tokens_source,measured_at\n",
     );
     let number = |value: Option<f64>| value.map(|value| format!("{value:.3}")).unwrap_or_default();
     let count = |value: Option<i32>| value.map(|value| value.to_string()).unwrap_or_default();
 
     for sample in samples {
         csv.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{},{},{:.8},{}\n",
+            "{},{},{},{},{},{},{},{},{},{},{}\n",
             count(sample.stage),
             sample.outcome,
             count(sample.http_status),
@@ -232,7 +196,6 @@ pub async fn export(
             } else {
                 "estimated"
             },
-            sample.cost,
             sample.measured_at,
         ));
     }

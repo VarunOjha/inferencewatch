@@ -2,7 +2,7 @@ import { td, th } from '@/components/endpoint';
 import { RangeLinks } from '@/components/RangeLinks';
 import { Card, EmptyState, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { milliseconds, price } from '@/lib/format';
+import { milliseconds } from '@/lib/format';
 import { ProvenanceKey } from '@/pages/Overview';
 import type { Endpoint, Summary } from '@/types';
 
@@ -14,7 +14,7 @@ interface Props {
 
 interface Row {
     label: string;
-    tag: 'M' | 'R' | 'E' | 'U';
+    tag: 'M' | 'R' | 'E';
     better: 'lower' | 'higher';
     value: (endpoint: Endpoint, summary: Summary | undefined) => number | null;
     format: (value: number) => string;
@@ -70,27 +70,6 @@ const rows: Row[] = [
         value: (_, s) => (s?.total ? (s.rateLimited / s.total) * 100 : null),
         format: percent,
     },
-    {
-        label: 'Input price / 1M tokens',
-        tag: 'U',
-        better: 'lower',
-        value: (e) => (e.input_price === null ? null : Number(e.input_price)),
-        format: (value) => price(value),
-    },
-    {
-        label: 'Output price / 1M tokens',
-        tag: 'U',
-        better: 'lower',
-        value: (e) => (e.output_price === null ? null : Number(e.output_price)),
-        format: (value) => price(value),
-    },
-    {
-        label: 'Cost per 1,000 probes',
-        tag: 'E',
-        better: 'lower',
-        value: (_, s) => (s?.total ? (s.cost / s.total) * 1000 : null),
-        format: (value) => `$${value.toFixed(4)}`,
-    },
 ];
 
 export default function Compare({ endpoints, summaries, days }: Props) {
@@ -138,8 +117,8 @@ export default function Compare({ endpoints, summaries, days }: Props) {
                     role="status"
                     className="m-0 rounded-card border border-warn/50 bg-warn/10 px-4 py-2.5 text-[13px] text-ink"
                 >
-                    These endpoints use different probe policies (prompt size or max_tokens), so latency and cost are
-                    not directly comparable.
+                    These endpoints use different probe policies (prompt size or max_tokens), so the numbers are not
+                    directly comparable.
                 </p>
             )}
 

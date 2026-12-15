@@ -1,9 +1,10 @@
 # InferenceWatch
 
 Open-source, self-hosted observability and benchmarking for LLM inference.
-Think Uptime Kuma + Grafana + JMeter, built for one job: telling you how fast,
-how reliably and how cheaply your models are *served*. It does not judge how
-good the answers are.
+Think Uptime Kuma + Grafana + JMeter, built for one job: telling you how fast
+and how reliably your models are *served*. It is made for the model servers you
+run yourself (vLLM, Ollama, anything OpenAI-compatible). It does not judge how
+good the answers are, and it does not track prices or cost.
 
 > **Status: alpha (v0.1.0 in progress).** Every v1 feature is implemented and covered by tests,
 > but it has only been exercised against the built-in fake provider, not yet against a paid one.
@@ -23,20 +24,19 @@ good the answers are.
 | Tokens per second, end-to-end latency, p50 / p95 / p99 | Measured |
 | Availability, error rate, rate limiting (429) | Measured |
 | Token usage | Provider-reported |
-| Price per token | Entered by you |
-| Cost per request, benchmark cost forecast | Estimated |
+| Token counts when the server reports no usage | Estimated |
 
-Every number in the UI is tagged **M** (measured), **R** (provider-reported),
-**E** (estimated) or **U** (entered by you). Definitions: [docs/metrics.md](docs/metrics.md).
+Every number in the UI is tagged **M** (measured), **R** (provider-reported)
+or **E** (estimated). Definitions: [docs/metrics.md](docs/metrics.md).
 
 ## Features
 
-- **Endpoints:** OpenRouter models or any OpenAI-compatible base URL such as vLLM or Ollama. You type the model id and its prices; nothing is looked up. Provider keys are encrypted at rest and never sent back to the browser.
+- **Endpoints:** any OpenAI-compatible base URL, such as vLLM or Ollama. You type the base URL and the model name; nothing is looked up. OpenRouter is supported as a quick way to try the tool against hosted models. API keys are encrypted at rest and never sent back to the browser.
 - **Continuous probes:** small synthetic requests on a schedule you set per endpoint, with heartbeat bars, live dashboards and endpoint status.
-- **Benchmarks:** concurrency sweeps with a cost estimate, a hard spend stop, live progress, abort, history, a baseline for regression checks, and CSV or JSON export.
-- **Spend safeguards:** per-endpoint daily budgets, a monthly cap per user, pause switches for a user or the whole instance. They are enforced in the worker before a request is sent.
-- **Incidents and alerts:** downtime, rate limiting, TTFT regressions and budget stops open incidents and can call a webhook.
-- **Compare and analytics:** endpoints side by side, latency trends, an hour-of-day heatmap, daily spend.
+- **Benchmarks:** concurrency sweeps you confirm before they start, with live progress, abort, history, a baseline for regression checks, and CSV or JSON export.
+- **Safeguards against load:** pause switches for a user or the whole instance, one benchmark at a time, limits on concurrency, stages and duration. They are enforced in the worker before a request is sent.
+- **Incidents and alerts:** downtime, rate limiting and TTFT regressions open incidents and can call a webhook.
+- **Compare and analytics:** endpoints side by side, latency trends, an hour-of-day heatmap.
 - **Users:** one admin from environment variables, everyone else by single-use invite link; two roles.
 - **Read-only API:** `/api/v1` with bearer tokens, described by [`/openapi.yaml`](app/public/openapi.yaml).
 - **`iw` CLI:** the measurement engine on its own: `iw probe`, `iw bench`, `iw mock`.
@@ -79,7 +79,7 @@ Then open <http://localhost:8000>. If you browse to it under another host name o
 
 Sign in with the admin email and password from `.env`. Invite other people from **Settings → Users and invites**. If you lose the admin password, run `docker compose exec app inferencewatch admin:reset-password <email>`.
 
-### Try it without spending anything
+### Try it without a model server
 
 ```bash
 docker compose --profile demo up -d

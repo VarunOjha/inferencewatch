@@ -5,7 +5,6 @@ use app::jobs::RunProbe;
 use app::models::{Endpoint, EndpointStatus, Provider, Sample, Setting, User};
 use inferencewatch_engine::mock::{MockBehavior, MockServer};
 use laravel::model::{create, update};
-use laravel::numeric::Decimal;
 use laravel::queue;
 use laravel::testing::prelude::*;
 
@@ -19,10 +18,6 @@ async fn endpoint_at(user: &User, base_url: String) -> laravel::Result<Endpoint>
         probe_timeout_seconds: 5,
     })
     .await
-}
-
-fn dec(value: &str) -> Decimal {
-    value.parse().expect("a decimal")
 }
 
 fn streaming() -> MockBehavior {
@@ -61,7 +56,6 @@ async fn a_probe_stores_a_measured_sample_and_marks_the_endpoint_operational(app
     assert!(sample.e2e_ms > sample.ttft_ms);
     assert_eq!(sample.completion_tokens, Some(8));
     assert!(sample.tokens_reported);
-    assert_eq!(sample.cost, 0.0);
 
     let endpoint = Endpoint::find_or_fail(endpoint.id).await?;
     assert_eq!(endpoint.status, EndpointStatus::Operational);
@@ -127,39 +121,14 @@ async fn a_429_marks_the_endpoint_rate_limited(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
-async fn budgets_and_pause_switches_stop_requests_before_they_are_sent(_app: Application) -> laravel::Result<()> {
+async fn pause_switches_stop_requests_before_they_are_sent(_app: Application) -> laravel::Result<()> {
     let mut user = User::factory().create().await?;
     let server = MockServer::start(streaming()).await;
     let mut endpoint = endpoint_at(&user, server.base_url()).await?;
-    update!(endpoint {
-        input_price: dec("1.0"),
-        output_price: dec("2.0"),
-        daily_budget: dec("0.000001")
-    })
-    .await?;
 
-    assert!(
-        probes::run(&mut endpoint).await?.is_ok(),
-        "the first probe is within budget"
-    );
-    assert_eq!(probes::run(&mut endpoint).await?.unwrap_err(), Blocked::EndpointBudget);
-    assert_eq!(endpoint.status, EndpointStatus::OverBudget);
+    assert!(probes::run(&mut endpoint).await?.is_ok());
 
-    update!(endpoint {
-        daily_budget: dec("100")
-    })
-    .await?;
-    update!(user {
-        monthly_budget: dec("0.000001")
-    })
-    .await?;
-    assert_eq!(probes::run(&mut endpoint).await?.unwrap_err(), Blocked::MonthlyBudget);
-
-    update!(user {
-        monthly_budget: dec("100"),
-        probes_paused: true
-    })
-    .await?;
+    update!(user { probes_paused: true }).await?;
     assert_eq!(probes::run(&mut endpoint).await?.unwrap_err(), Blocked::UserPaused);
 
     update!(user { probes_paused: false }).await?;
@@ -169,7 +138,7 @@ async fn budgets_and_pause_switches_stop_requests_before_they_are_sent(_app: App
     assert_eq!(
         server.request_count(),
         1,
-        "blocked probes must never reach the provider"
+        "blocked probes must never reach the endpoint"
     );
 
     Ok(())

@@ -4,7 +4,7 @@ import { Legend, LineChart } from '@/components/charts';
 import { td, th } from '@/components/endpoint';
 import { Button, buttonClass, Card, labelClass, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { milliseconds, usd } from '@/lib/format';
+import { milliseconds } from '@/lib/format';
 import type { Benchmark, Endpoint, StageSummary } from '@/types';
 
 interface Props {
@@ -88,9 +88,6 @@ export default function Show({ benchmark, endpoint, baseline }: Props) {
                         value={active ? `${currentStage} of ${levels.length}` : `${stages.length} of ${levels.length}`}
                     />
                     <Count label="Errors" value={String(benchmark.errors)} />
-                    <Count label="Spent" value={usd(benchmark.cost)} tag="E" />
-                    <Count label="Forecast" value={usd(benchmark.forecast_cost)} tag="E" />
-                    <Count label="Hard stop" value={usd(benchmark.max_cost, 2)} />
                 </dl>
                 {benchmark.error && (
                     <p role="alert" className="m-0 text-xs text-bad">

@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 /// One measured request: a scheduled probe, a manual probe, or one benchmark request.
 ///
 /// Timings are measured by the engine. Token counts are provider-reported when
-/// `tokens_reported` is true and estimated otherwise. `cost` is always an estimate.
+/// `tokens_reported` is true and estimated otherwise.
 #[model]
 pub struct Sample {
     pub id: u64,
@@ -25,8 +25,6 @@ pub struct Sample {
     pub completion_tokens: Option<i32>,
     #[default]
     pub tokens_reported: bool,
-    #[default]
-    pub cost: f64,
     pub upstream: Option<String>,
     pub error: Option<String>,
     pub measured_at: Timestamp,

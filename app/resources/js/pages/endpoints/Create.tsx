@@ -1,6 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { PriceFields } from '@/components/PriceFields';
 import { ProbePolicyFields } from '@/components/ProbePolicyFields';
 import { Button, buttonClass, Card, Field, Input, Select } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
@@ -11,7 +10,7 @@ interface Props {
 }
 
 export default function Create({ credentials }: Props) {
-    const [provider, setProvider] = useState<Provider>('openrouter');
+    const [provider, setProvider] = useState<Provider>('openai_compatible');
     const usable = credentials.filter((credential) => credential.provider === provider);
     const openrouter = provider === 'openrouter';
 
@@ -106,19 +105,10 @@ export default function Create({ credentials }: Props) {
                             </div>
                         </Card>
 
-                        <Card title="Prices">
-                            <PriceFields errors={errors} required={openrouter} />
-                            <p className="m-0 text-xs text-ink-3">
-                                InferenceWatch does not look prices up. Copy them from your provider&apos;s model page;
-                                cost estimates and budgets are computed from what you enter here, and you can change
-                                them later.
-                            </p>
-                        </Card>
-
                         <Card title="Probe policy">
                             <ProbePolicyFields errors={errors} />
                             <p className="m-0 text-xs text-ink-3">
-                                The defaults are deliberately cheap: a short prompt, 32 output tokens, every 5 minutes.
+                                The defaults are deliberately light: a short prompt, 32 output tokens, every 5 minutes.
                             </p>
                         </Card>
 

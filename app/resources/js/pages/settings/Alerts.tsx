@@ -24,11 +24,6 @@ export default function Alerts({ incidents, webhookUrl, regressionPercent }: Pro
             condition: `last-hour p95 more than ${regressionPercent}% above the 7-day p95`,
             clears: 'p95 back under the threshold',
         },
-        {
-            name: 'Budget reached',
-            condition: 'a daily or monthly budget stopped a probe',
-            clears: 'the next probe that is sent',
-        },
     ];
 
     return (
@@ -69,7 +64,7 @@ export default function Alerts({ incidents, webhookUrl, regressionPercent }: Pro
                     </table>
                 </div>
                 <p className="m-0 text-xs text-ink-3">
-                    These four rules are built in. Thresholds are not adjustable yet.
+                    These three rules are built in. Thresholds are not adjustable yet.
                 </p>
             </Card>
 

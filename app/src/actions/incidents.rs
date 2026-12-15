@@ -4,7 +4,6 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::time::ToSpan;
 
-use crate::actions::probes::Blocked;
 use crate::jobs::DeliverWebhook;
 use crate::models::{Endpoint, EndpointStatus, Incident, IncidentKind, Sample};
 
@@ -52,23 +51,7 @@ pub async fn evaluate(endpoint: &Endpoint, sample: &Sample) -> laravel::Result<(
     }
 
     if sample.succeeded() {
-        resolve(endpoint, IncidentKind::Budget).await?;
         check_regression(endpoint).await?;
-    }
-
-    Ok(())
-}
-
-/// A budget stopped a probe: say so once, until probing resumes.
-pub async fn budget_blocked(endpoint: &Endpoint, blocked: Blocked) -> laravel::Result<()> {
-    if matches!(blocked, Blocked::EndpointBudget | Blocked::MonthlyBudget) {
-        open(
-            endpoint,
-            IncidentKind::Budget,
-            format!("{} stopped probing: budget reached", endpoint.name),
-            blocked.message().to_owned(),
-        )
-        .await?;
     }
 
     Ok(())

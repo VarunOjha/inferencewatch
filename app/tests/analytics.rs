@@ -23,14 +23,13 @@ async fn sample(endpoint: &Endpoint, ttft: f64, days_old: i64) -> laravel::Resul
         ttft_ms: ttft,
         e2e_ms: ttft * 3.0,
         tokens_per_second: 50.0,
-        cost: 0.001,
         measured_at: laravel::now() - days_old.days(),
     })
     .await
 }
 
 #[laravel::test]
-async fn summaries_report_percentiles_availability_and_cost_per_endpoint(_app: Application) -> laravel::Result<()> {
+async fn summaries_report_percentiles_and_availability_per_endpoint(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let endpoint = endpoint_for(&user, "a").await?;
 
@@ -51,7 +50,6 @@ async fn summaries_report_percentiles_availability_and_cost_per_endpoint(_app: A
 
     assert_eq!((summary.total, summary.ok), (6, 5));
     assert_eq!(summary.ttft_p50, Some(300.0));
-    assert!((summary.cost - 0.005).abs() < 1e-9);
 
     Ok(())
 }
@@ -134,20 +132,17 @@ async fn only_admins_change_retention(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn budgets_page_and_instance_pause_respect_roles(app: Application) -> laravel::Result<()> {
+async fn pause_switches_respect_roles(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let member = User::factory().create().await?;
 
-    app.get("/settings/budget").acting_as(&member).await.assert_ok();
-    app.put("/settings/budget")
+    app.get("/settings/safeguards").acting_as(&member).await.assert_ok();
+    app.put("/settings/safeguards")
         .acting_as(&member)
-        .form([("monthly_budget", "25"), ("probes_paused", "true")])
+        .form([("probes_paused", "true")])
         .await
         .assert_valid(&[]);
-
-    let member = User::find_or_fail(member.id).await?;
-    assert!(member.probes_paused);
-    assert_eq!(member.monthly_budget.to_string(), "25.0000");
+    assert!(User::find_or_fail(member.id).await?.probes_paused);
 
     app.put("/settings/instance-pause")
         .acting_as(&member)

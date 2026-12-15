@@ -13,7 +13,7 @@ info:
 
         Provenance: timings (`ttft_ms`, `e2e_ms`, `tpot_ms`, `itl_*`, `tokens_per_second`) are measured by
         InferenceWatch. Token counts are provider-reported when `tokens_reported` is true and estimated
-        otherwise. Prices are entered by the endpoint's owner. Every `cost` is an estimate.
+        otherwise. InferenceWatch does not track prices or cost.
 servers:
     - url: /api/v1
 security:
@@ -178,24 +178,18 @@ components:
                 provider: { type: string, enum: [openrouter, openai_compatible] }
                 base_url: { type: string }
                 model: { type: string }
-                status:
-                    { type: string, enum: [unknown, operational, degraded, rate_limited, down, over_budget, paused] }
-                input_price:
-                    { type: ['string', 'null'], description: 'USD per million input tokens, entered by the owner' }
-                output_price:
-                    { type: ['string', 'null'], description: 'USD per million output tokens, entered by the owner' }
+                status: { type: string, enum: [unknown, operational, degraded, rate_limited, down, paused] }
                 probe_enabled: { type: boolean }
                 probe_interval_seconds: { type: integer }
                 probe_prompt: { type: string, enum: [short, medium, long] }
                 probe_max_tokens: { type: integer }
                 probe_timeout_seconds: { type: integer }
-                daily_budget: { type: string, description: 'USD' }
                 consecutive_failures: { type: integer }
                 last_probed_at: { type: ['string', 'null'], format: date-time }
                 next_probe_at: { type: ['string', 'null'], format: date-time }
         Summary:
             type: object
-            description: Percentiles in milliseconds, measured. `cost` is estimated USD.
+            description: Percentiles in milliseconds, measured.
             properties:
                 endpointId: { type: integer }
                 total: { type: integer }
@@ -210,7 +204,6 @@ components:
                 tpot: { type: ['number', 'null'] }
                 itlP95: { type: ['number', 'null'] }
                 tokensPerSecond: { type: ['number', 'null'] }
-                cost: { type: number }
         Sample:
             type: object
             properties:
@@ -232,7 +225,6 @@ components:
                 prompt_tokens: { type: ['integer', 'null'] }
                 completion_tokens: { type: ['integer', 'null'] }
                 tokens_reported: { type: boolean, description: 'true: provider-reported counts; false: estimated' }
-                cost: { type: number, description: 'Estimated USD' }
                 upstream: { type: ['string', 'null'], description: 'Upstream provider, when the response reveals it' }
                 error: { type: ['string', 'null'] }
                 measured_at: { type: string, format: date-time }
@@ -241,14 +233,11 @@ components:
             properties:
                 id: { type: integer }
                 endpoint_id: { type: integer }
-                status: { type: string, enum: [queued, running, completed, aborted, spend_cap, max_duration, failed] }
+                status: { type: string, enum: [queued, running, completed, aborted, max_duration, failed] }
                 concurrency: { type: string, examples: ['1,4,8'] }
                 requests_per_stage: { type: integer }
                 prompt: { type: string, enum: [short, medium, long] }
                 max_tokens: { type: integer }
-                max_cost: { type: number, description: 'Hard stop, USD' }
-                forecast_cost: { type: number, description: 'Estimated before the run, USD' }
-                cost: { type: number, description: 'Estimated spend, USD' }
                 requests_total: { type: integer }
                 requests_done: { type: integer }
                 errors: { type: integer }
@@ -265,7 +254,7 @@ components:
             properties:
                 id: { type: integer }
                 endpoint_id: { type: integer }
-                kind: { type: string, enum: [down, rate_limited, ttft_regression, budget] }
+                kind: { type: string, enum: [down, rate_limited, ttft_regression] }
                 title: { type: string }
                 detail: { type: string }
                 opened_at: { type: string, format: date-time }

@@ -15,7 +15,7 @@ The project is pre-release. Only the `main` branch is supported.
 
 - Provider API keys: encrypted at rest, used only by the worker, never returned to the browser, never logged.
 - Isolation between users: one user must not read another user's endpoints, keys or results.
-- Spend safeguards: anything that lets a request bypass a budget or hard stop is a security bug.
+- Load safeguards: anything that lets a request bypass a pause switch or a benchmark limit is a security bug.
 - Invite links: single use, expiring, unguessable.
 - API tokens: stored as hashes, read-only, dead once the account is disabled.
 
@@ -23,7 +23,7 @@ The project is pre-release. Only the `main` branch is supported.
 
 - Any user can register an OpenAI-compatible endpoint with an arbitrary base URL, so the worker will send requests to hosts on its own network. This is intended (local model servers) and means accounts should only go to trusted people.
 - Webhook URLs are likewise chosen by users and called from the worker.
-- Spend figures are estimates from token counts and listed prices; budgets act on those estimates.
+- InferenceWatch does not track cost or enforce spending limits. If an endpoint points at a paid provider, set limits with that provider.
 
 ## Framework vulnerabilities
 

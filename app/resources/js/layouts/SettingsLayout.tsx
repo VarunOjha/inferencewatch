@@ -26,8 +26,8 @@ export function SettingsLayout({ title, summary, children }: Props) {
                     <Tab href="/settings/credentials" active={path.startsWith('/settings/credentials')}>
                         Credentials
                     </Tab>
-                    <Tab href="/settings/budget" active={path.startsWith('/settings/budget')}>
-                        Budgets and safeguards
+                    <Tab href="/settings/safeguards" active={path.startsWith('/settings/safeguards')}>
+                        Safeguards
                     </Tab>
                     <Tab href="/settings/alerts" active={path.startsWith('/settings/alerts')}>
                         Alerts

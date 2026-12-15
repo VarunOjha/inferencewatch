@@ -93,8 +93,8 @@ export default function ApiTokens({ tokens }: { tokens: Token[] }) {
 
             <Card title="Using the API">
                 <p className="m-0 text-[13px] text-ink-2">
-                    The API is read-only: it cannot start probes or benchmarks, so a leaked token cannot spend money.
-                    Send the token as a bearer header.
+                    The API is read-only: it cannot start probes or benchmarks, so a leaked token cannot put load on
+                    your endpoints. Send the token as a bearer header.
                 </p>
                 <pre className="num m-0 overflow-x-auto rounded-ctl border border-line bg-bg p-3 text-xs text-ink-2">
                     {`curl -H "Authorization: Bearer iw_…" ${typeof window === 'undefined' ? '' : window.location.origin}/api/v1/endpoints`}

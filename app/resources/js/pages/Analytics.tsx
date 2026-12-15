@@ -4,7 +4,7 @@ import { IncidentList } from '@/components/IncidentList';
 import { RangeLinks } from '@/components/RangeLinks';
 import { Card, EmptyState, Provenance, Select } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { milliseconds, usd } from '@/lib/format';
+import { milliseconds } from '@/lib/format';
 import { ProvenanceKey } from '@/pages/Overview';
 import type { Endpoint, Incident, Point } from '@/types';
 
@@ -15,12 +15,6 @@ interface HeatCell {
     total: number;
 }
 
-interface DaySpend {
-    day: string;
-    probes: number;
-    benchmarks: number;
-}
-
 interface Props {
     endpoints: Endpoint[];
     selected: number | null;
@@ -28,22 +22,12 @@ interface Props {
     bucketSeconds: number;
     latency: Point[];
     heatmap: HeatCell[];
-    spend: DaySpend[];
     incidents: Incident[];
 }
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export default function Analytics({
-    endpoints,
-    selected,
-    days,
-    bucketSeconds,
-    latency,
-    heatmap,
-    spend,
-    incidents,
-}: Props) {
+export default function Analytics({ endpoints, selected, days, bucketSeconds, latency, heatmap, incidents }: Props) {
     const query = (next: { endpoint?: number | null; days?: number }) => {
         const endpoint = next.endpoint === undefined ? selected : next.endpoint;
         const params = new URLSearchParams({ days: String(next.days ?? days) });
@@ -100,8 +84,6 @@ export default function Analytics({
     const minHeat = Math.min(...heatmap.filter((cell) => cell.ttft !== null).map((cell) => cell.ttft ?? 0), maxHeat);
     const cellAt = (weekday: number, hour: number) =>
         heatmap.find((cell) => cell.weekday === weekday && cell.hour === hour);
-    const maxSpend = Math.max(0.000001, ...spend.map((day) => day.probes + day.benchmarks));
-    const totalSpend = spend.reduce((total, day) => total + day.probes + day.benchmarks, 0);
 
     return (
         <AppLayout title="Analytics" summary="Long-range trends from your probe history" actions={actions}>
@@ -186,43 +168,6 @@ export default function Analytics({
                     <p className="m-0 text-xs text-ink-3">
                         Darker cells are slower. Range in this view: {milliseconds(minHeat)} to {milliseconds(maxHeat)}{' '}
                         median.
-                    </p>
-                </Card>
-
-                <Card
-                    title="Daily spend"
-                    className="min-w-0 flex-[1_1_380px]"
-                    aside={
-                        <div className="flex items-center gap-3">
-                            <Legend
-                                items={[
-                                    { name: 'probes', color: 'var(--accent)' },
-                                    { name: 'benchmarks', color: 'var(--series-blue)' },
-                                ]}
-                            />
-                            <Provenance kind="E" />
-                        </div>
-                    }
-                >
-                    <div
-                        className="flex h-[140px] items-end gap-0.5 border-b border-l border-line-strong px-1"
-                        role="img"
-                        aria-label={`Estimated spend per day, ${usd(totalSpend)} in total`}
-                    >
-                        {spend.map((day) => (
-                            <div
-                                key={day.day}
-                                className="flex h-full flex-1 flex-col justify-end"
-                                title={`${new Date(day.day).toLocaleDateString('en', { dateStyle: 'medium' })} · probes ${usd(day.probes)} · benchmarks ${usd(day.benchmarks)}`}
-                            >
-                                <div className="bg-blue" style={{ height: `${(day.benchmarks / maxSpend) * 100}%` }} />
-                                <div className="bg-accent" style={{ height: `${(day.probes / maxSpend) * 100}%` }} />
-                            </div>
-                        ))}
-                    </div>
-                    <p className="m-0 text-xs text-ink-3">
-                        {usd(totalSpend)} over {spend.length} day{spend.length === 1 ? '' : 's'} with activity. The
-                        tallest day is {usd(maxSpend)}.
                     </p>
                 </Card>
             </div>

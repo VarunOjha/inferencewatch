@@ -28,9 +28,6 @@ fn endpoint_form(credential: &Credential) -> Vec<(&'static str, String)> {
         ("probe_interval_seconds", "300".into()),
         ("probe_prompt", "short".into()),
         ("probe_max_tokens", "32".into()),
-        ("daily_budget", "0.25".into()),
-        ("input_price", "0.15".into()),
-        ("output_price", "0.6".into()),
     ]
 }
 
@@ -113,14 +110,6 @@ async fn an_endpoint_is_created_from_what_the_user_typed_without_calling_openrou
         .await?;
     assert_eq!(endpoint.base_url, "https://openrouter.ai/api/v1");
     assert_eq!(endpoint.model, "openai/gpt-4o-mini");
-    assert_eq!(
-        endpoint.input_price.map(|price| price.to_string()).as_deref(),
-        Some("0.1500000000")
-    );
-    assert_eq!(
-        endpoint.output_price.map(|price| price.to_string()).as_deref(),
-        Some("0.6000000000")
-    );
     assert_eq!(endpoint.probe_timeout_seconds, 30);
     assert!(endpoint.probe_enabled);
 
@@ -137,24 +126,6 @@ async fn an_endpoint_is_created_from_what_the_user_typed_without_calling_openrou
         .acting_as(&user)
         .await
         .assert_ok();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn an_openrouter_endpoint_must_have_prices_so_budgets_can_work(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let credential = credential_for(&user).await?;
-
-    let mut form = endpoint_form(&credential);
-    form.retain(|(name, _)| !name.ends_with("_price"));
-
-    app.post("/endpoints")
-        .acting_as(&user)
-        .form(form)
-        .await
-        .assert_invalid(&["input_price"]);
-    assert_eq!(Endpoint::query().count().await?, 0);
 
     Ok(())
 }
@@ -189,7 +160,6 @@ async fn a_local_endpoint_needs_a_base_url_but_no_key(app: Application) -> larav
             ("probe_interval_seconds", "60"),
             ("probe_prompt", "short"),
             ("probe_max_tokens", "32"),
-            ("daily_budget", "0"),
         ]
     };
 
@@ -293,9 +263,6 @@ async fn the_owner_can_edit_pause_and_delete_an_endpoint(app: Application) -> la
             ("probe_prompt", "medium"),
             ("probe_max_tokens", "64"),
             ("probe_timeout_seconds", "20"),
-            ("daily_budget", "1.50"),
-            ("input_price", "0.2"),
-            ("output_price", "0.8"),
         ])
         .await
         .assert_valid(&[]);
@@ -304,10 +271,6 @@ async fn the_owner_can_edit_pause_and_delete_an_endpoint(app: Application) -> la
     assert_eq!(edited.name, "renamed");
     assert!(!edited.probe_enabled);
     assert_eq!(edited.probe_interval_seconds, 900);
-    assert_eq!(
-        edited.output_price.map(|price| price.to_string()).as_deref(),
-        Some("0.8000000000")
-    );
 
     app.delete(&url).acting_as(&user).await.assert_redirect_to("/endpoints");
     app.assert_model_missing(&endpoint).await;

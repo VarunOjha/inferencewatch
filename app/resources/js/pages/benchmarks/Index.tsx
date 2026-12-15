@@ -2,20 +2,17 @@ import { Form, Link, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 import { BenchmarkStatusChip, change, isActive, peakThroughput } from '@/components/benchmark';
 import { td, th } from '@/components/endpoint';
-import { Button, Card, EmptyState, Field, Input, Provenance, Select } from '@/components/ui';
+import { Button, Card, EmptyState, Field, Input, Select } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { timeFromNow, usd } from '@/lib/format';
+import { timeFromNow } from '@/lib/format';
 import type { Benchmark, Endpoint, ProbePrompt } from '@/types';
 
 interface Props {
     endpoints: Endpoint[];
     benchmarks: Benchmark[];
-    budgetRemaining: number;
 }
 
-const promptTokens: Record<ProbePrompt, number> = { short: 24, medium: 520, long: 4000 };
-
-export default function Index({ endpoints, benchmarks, budgetRemaining }: Props) {
+export default function Index({ endpoints, benchmarks }: Props) {
     const running = benchmarks.some(isActive);
     usePoll(running ? 2_000 : 20_000);
 
@@ -29,7 +26,7 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
         return (
             <AppLayout
                 title="Benchmarks"
-                summary="On-demand load tests with spend limits you set before anything is sent"
+                summary="On-demand load tests: concurrency sweeps you confirm before anything is sent"
             >
                 <EmptyState
                     title="Add an endpoint first"
@@ -47,11 +44,7 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
         .map((level) => Number(level.trim()))
         .filter((level) => Number.isInteger(level) && level > 0);
     const total = levels.length * requests;
-    const tokensIn = total * promptTokens[prompt];
     const tokensOut = total * maxTokens;
-    const estimate =
-        (tokensIn * Number(endpoint.input_price ?? 0) + tokensOut * Number(endpoint.output_price ?? 0)) / 1_000_000;
-    const suggestedStop = Math.max(0.01, Math.ceil(estimate * 150) / 100);
     const nameOf = (id: number) => endpoints.find((item) => item.id === id)?.name ?? 'deleted endpoint';
     const baselineOf = (benchmark: Benchmark) =>
         benchmarks.find(
@@ -59,7 +52,10 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
         );
 
     return (
-        <AppLayout title="Benchmarks" summary="On-demand load tests with spend limits you set before anything is sent">
+        <AppLayout
+            title="Benchmarks"
+            summary="On-demand load tests: concurrency sweeps you confirm before anything is sent"
+        >
             <div className="flex flex-wrap items-start gap-3">
                 <Card title="New benchmark" className="min-w-0 flex-[1_1_320px]">
                     <Form action="/benchmarks" method="post" className="flex flex-col gap-3.5">
@@ -128,34 +124,16 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
                                 </Field>
 
                                 <div className="flex flex-col gap-1 rounded-card border border-accent/45 bg-accent/[0.07] p-3">
-                                    <div className="mb-1 flex items-center justify-between">
-                                        <span className="text-xs font-semibold text-accent">Spend guard</span>
-                                        <Provenance kind="E" />
+                                    <div className="mb-1 text-xs font-semibold text-accent">
+                                        Load this run puts on the endpoint
                                     </div>
                                     <Line label="Requests" value={String(total)} />
                                     <Line
-                                        label="Tokens in · out (at most)"
-                                        value={`${compact(tokensIn)} · ${compact(tokensOut)}`}
+                                        label="Most requests in flight at once"
+                                        value={String(Math.max(0, ...levels))}
+                                        strong
                                     />
-                                    <Line label="Estimated cost (at most)" value={usd(estimate)} strong />
-                                    <Line label="Budget left this month" value={usd(budgetRemaining, 2)} />
-                                    <div className="mt-2">
-                                        <Field
-                                            label="Hard stop (USD)"
-                                            error={errors.max_cost}
-                                            hint="The run stops itself before spending more than this."
-                                        >
-                                            <Input
-                                                key={suggestedStop}
-                                                type="number"
-                                                name="max_cost"
-                                                min={0}
-                                                step="0.01"
-                                                required
-                                                defaultValue={suggestedStop.toFixed(2)}
-                                            />
-                                        </Field>
-                                    </div>
+                                    <Line label="Output tokens (at most)" value={compact(tokensOut)} />
                                     <label className="mt-2 flex items-start gap-2 text-xs text-ink-2">
                                         <input
                                             type="checkbox"
@@ -166,8 +144,7 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
                                         />
                                         <span>
                                             I understand this sends {total} request{total === 1 ? '' : 's'} to{' '}
-                                            {endpoint.name}
-                                            {estimate > 0 ? ' and that they are billable' : ''}.
+                                            {endpoint.name}.
                                         </span>
                                     </label>
                                     {errors.confirmed && (
@@ -216,9 +193,6 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
                                             Peak tok/s
                                         </th>
                                         <th scope="col" className={`${th} text-right`}>
-                                            Cost
-                                        </th>
-                                        <th scope="col" className={`${th} text-right`}>
                                             vs baseline
                                         </th>
                                     </tr>
@@ -252,9 +226,6 @@ export default function Index({ endpoints, benchmarks, budgetRemaining }: Props)
                                                 </td>
                                                 <td className={`${td} num text-right text-ink`}>
                                                     {peak ? peak.toFixed(0) : '—'}
-                                                </td>
-                                                <td className={`${td} num text-right text-ink-3`}>
-                                                    {usd(benchmark.cost)}
                                                 </td>
                                                 <td
                                                     className={`${td} num text-right ${

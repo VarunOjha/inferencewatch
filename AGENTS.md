@@ -5,7 +5,7 @@ Humans: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What this is
 
-InferenceWatch measures how LLM inference is *served*: latency, throughput, reliability, cost.
+InferenceWatch measures how LLM inference is *served*: latency, throughput, reliability. Its users run their own model servers (vLLM, Ollama); OpenRouter is only a convenient test target. It does not track prices or cost (decision 14).
 Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is current, and work only on that.
 
 ## Read before you change anything
@@ -24,7 +24,7 @@ Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is cur
 
 1. **Docker only.** Do not install or assume Rust, Node or Postgres on the host.
 2. **Secrets.** Never commit credentials. Provider keys never go to the frontend, logs, fixtures or Inertia props.
-3. **Spend.** Tests and CI never call a paid provider. Use the mock OpenAI-compatible server. Anything that sends real requests needs the user's explicit go-ahead.
+3. **No paid calls.** Tests and CI never call a paid provider. Use the mock OpenAI-compatible server. Anything that sends real requests needs the user's explicit go-ahead.
 4. **Engine independence.** `crates/engine` has no dependency on Laravel for Rust.
 5. **Provenance.** Every metric is tagged measured, provider-reported or estimated, from the engine through the database to the UI.
 6. **Framework problems.** Verify behavior against the framework's docs and source before picking a dependency or pattern. When the framework is wrong or missing something: stop, write it up in `LARAVEL_RUST_FINDINGS.md`, and tell the maintainer. Do not silently work around it, and do not open upstream issues or pull requests yourself.

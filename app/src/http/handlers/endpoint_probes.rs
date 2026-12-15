@@ -5,7 +5,7 @@ use crate::actions;
 use crate::jobs::RunProbe;
 use crate::models::{Endpoint, User};
 
-/// "Probe now": queue one probe, unless a safeguard would block it.
+/// "Probe now": queue one probe, unless a pause switch is on.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<u64>,
@@ -13,7 +13,7 @@ pub async fn store(
 ) -> laravel::Result<HttpResponse> {
     let endpoint = Endpoint::owned(&user, id).await?;
 
-    if let Some(blocked) = actions::probes::blocked(&endpoint, &user).await? {
+    if let Some(blocked) = actions::probes::blocked(&user).await? {
         return Ok(inertia.flash("toast", blocked.message()).back());
     }
 

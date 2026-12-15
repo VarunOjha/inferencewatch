@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
-/// Aggregates for one endpoint over a window. Timings are measured; cost is estimated.
+/// Aggregates for one endpoint over a window. Timings are measured by the engine.
 #[derive(Clone, Debug, Default, Serialize, db::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
@@ -21,7 +21,6 @@ pub struct Summary {
     pub tpot: Option<f64>,
     pub itl_p95: Option<f64>,
     pub tokens_per_second: Option<f64>,
-    pub cost: f64,
 }
 
 /// One time bucket of a latency series.
@@ -33,7 +32,6 @@ pub struct Point {
     pub p99: Option<f64>,
     pub total: i64,
     pub ok: i64,
-    pub cost: f64,
 }
 
 /// One probe in an endpoint's recent history, oldest first within an endpoint.
@@ -66,8 +64,7 @@ pub async fn summaries(user_id: u64, since: Timestamp) -> laravel::Result<Vec<Su
                 percentile_cont(0.99) WITHIN GROUP (ORDER BY e2e_ms) FILTER (WHERE outcome = 'ok') AS e2e_p99,
                 AVG(tpot_ms)::float8 AS tpot,
                 percentile_cont(0.95) WITHIN GROUP (ORDER BY itl_p95_ms) AS itl_p95,
-                AVG(tokens_per_second)::float8 AS tokens_per_second,
-                COALESCE(SUM(cost), 0)::float8 AS cost
+                AVG(tokens_per_second)::float8 AS tokens_per_second
            FROM samples
           WHERE user_id = {user} AND measured_at >= {since} AND benchmark_id IS NULL
           GROUP BY endpoint_id"
@@ -92,8 +89,7 @@ pub async fn ttft_series(
                 percentile_cont(0.95) WITHIN GROUP (ORDER BY ttft_ms) AS p95,
                 percentile_cont(0.99) WITHIN GROUP (ORDER BY ttft_ms) AS p99,
                 COUNT(*) AS total,
-                COUNT(*) FILTER (WHERE outcome = 'ok') AS ok,
-                COALESCE(SUM(cost), 0)::float8 AS cost
+                COUNT(*) FILTER (WHERE outcome = 'ok') AS ok
            FROM samples
           WHERE user_id = {user} AND measured_at >= {since} AND benchmark_id IS NULL
             AND ({endpoint} = 0 OR endpoint_id = {endpoint})
@@ -130,14 +126,6 @@ pub struct HeatCell {
     pub total: i64,
 }
 
-/// One day of estimated spend, split by what caused it.
-#[derive(Clone, Debug, Serialize, db::FromRow)]
-pub struct DaySpend {
-    pub day: Timestamp,
-    pub probes: f64,
-    pub benchmarks: f64,
-}
-
 pub fn days_ago(days: i64) -> Timestamp {
     (laravel::now() - days.days()).timestamp()
 }
@@ -158,8 +146,7 @@ pub async fn e2e_series(
                 percentile_cont(0.95) WITHIN GROUP (ORDER BY e2e_ms) FILTER (WHERE outcome = 'ok') AS p95,
                 percentile_cont(0.99) WITHIN GROUP (ORDER BY e2e_ms) FILTER (WHERE outcome = 'ok') AS p99,
                 COUNT(*) AS total,
-                COUNT(*) FILTER (WHERE outcome = 'ok') AS ok,
-                COALESCE(SUM(cost), 0)::float8 AS cost
+                COUNT(*) FILTER (WHERE outcome = 'ok') AS ok
            FROM samples
           WHERE user_id = {user} AND measured_at >= {since} AND benchmark_id IS NULL
             AND ({endpoint} = 0 OR endpoint_id = {endpoint})
@@ -186,25 +173,6 @@ pub async fn ttft_heatmap(user_id: u64, endpoint_id: Option<u64>, since: Timesta
           GROUP BY 1, 2"
     )
     .select_as::<HeatCell>()
-    .await
-}
-
-/// Estimated spend per UTC day, probes and benchmarks apart.
-pub async fn daily_spend(user_id: u64, endpoint_id: Option<u64>, since: Timestamp) -> laravel::Result<Vec<DaySpend>> {
-    let user = user_id as i64;
-    let endpoint = endpoint_id.map_or(0, |id| id as i64);
-
-    db::query!(
-        "SELECT date_trunc('day', measured_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS day,
-                COALESCE(SUM(cost) FILTER (WHERE benchmark_id IS NULL), 0)::float8 AS probes,
-                COALESCE(SUM(cost) FILTER (WHERE benchmark_id IS NOT NULL), 0)::float8 AS benchmarks
-           FROM samples
-          WHERE user_id = {user} AND measured_at >= {since}
-            AND ({endpoint} = 0 OR endpoint_id = {endpoint})
-          GROUP BY 1
-          ORDER BY 1"
-    )
-    .select_as::<DaySpend>()
     .await
 }
 

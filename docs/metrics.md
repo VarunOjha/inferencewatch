@@ -6,8 +6,7 @@ Every stored and displayed value carries a provenance tag.
 |---|---|
 | **M** measured | Timed or counted by the InferenceWatch engine on the client side of the connection |
 | **R** provider-reported | Taken from the provider's response (token usage) |
-| **U** entered by you | Typed in by the endpoint's owner (prices) |
-| **E** estimated | Computed from M and R values, or forecast before a run |
+| **E** estimated | Derived when a direct value is missing, such as token counts from stream chunks |
 
 ## Timestamps the engine records per request
 
@@ -25,9 +24,6 @@ Every stored and displayed value carries a provenance tag.
 | Availability | Successful probes / total probes in the window | M |
 | Error rate | Failed requests / total, by class (timeout, 4xx, 429, 5xx, stream error) | M |
 | Token usage | `usage.prompt_tokens`, `usage.completion_tokens` | R |
-| Price | Per million tokens, as the endpoint's owner entered it. InferenceWatch does not look prices up | U |
-| Cost | Usage × entered price | E |
-| Benchmark forecast | Planned requests × expected tokens × price | E |
 | p50 / p95 / p99 | Percentiles over the window, from sketches in rollups | Same as the underlying metric |
 
 ## Caveats to state in the UI
@@ -35,3 +31,7 @@ Every stored and displayed value carries a provenance tag.
 - Timings include the network path from the worker to the provider. They describe what *this* deployment experiences.
 - A stream chunk can carry more than one token. When the provider does not report usage, token counts are estimates and are tagged E.
 - Routers such as OpenRouter may pick different upstream providers per request; the upstream is recorded when the response reveals it.
+
+## Not measured
+
+Prices and cost. InferenceWatch is built for model servers you run yourself, where there is no per-token price. The engine crate can still estimate cost when prices are passed to `iw` on the command line, but the web application does not store or show it (decision 14).

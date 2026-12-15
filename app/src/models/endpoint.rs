@@ -1,5 +1,4 @@
 use laravel::model::model;
-use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -14,7 +13,6 @@ pub enum EndpointStatus {
     Degraded,
     RateLimited,
     Down,
-    OverBudget,
     Paused,
 }
 
@@ -40,15 +38,6 @@ impl ProbePrompt {
 
         format!("{}{TASK}", SENTENCE.repeat(padding))
     }
-
-    /// Rough prompt size for cost forecasts before a provider reports usage.
-    pub fn approximate_tokens(self) -> u64 {
-        match self {
-            Self::Short => 24,
-            Self::Medium => 520,
-            Self::Long => 4_000,
-        }
-    }
 }
 
 #[model]
@@ -62,8 +51,6 @@ pub struct Endpoint {
     pub model: String,
     #[default]
     pub status: EndpointStatus,
-    pub input_price: Option<Decimal>,
-    pub output_price: Option<Decimal>,
     #[default]
     pub probe_enabled: bool,
     #[default]
@@ -74,8 +61,6 @@ pub struct Endpoint {
     pub probe_max_tokens: i32,
     #[default]
     pub probe_timeout_seconds: i32,
-    #[default]
-    pub daily_budget: Decimal,
     #[default]
     pub consecutive_failures: i32,
     pub last_probed_at: Option<Timestamp>,

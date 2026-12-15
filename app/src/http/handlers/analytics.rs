@@ -42,7 +42,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(filters): Quer
             bucketSeconds => bucket,
             latency => metrics::e2e_series(user.id, selected, since, bucket).await?,
             heatmap => metrics::ttft_heatmap(user.id, selected, since).await?,
-            spend => metrics::daily_spend(user.id, selected, since).await?,
             incidents => incidents.order_by(Incident::opened_at.desc()).limit(50).get().await?,
         },
     ))

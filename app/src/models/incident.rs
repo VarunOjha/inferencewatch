@@ -9,7 +9,6 @@ pub enum IncidentKind {
     Down,
     RateLimited,
     TtftRegression,
-    Budget,
 }
 
 /// Something went wrong with an endpoint and has not yet (or has since) recovered.

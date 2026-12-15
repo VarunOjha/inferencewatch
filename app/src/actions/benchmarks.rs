@@ -14,7 +14,7 @@ use crate::models::{Benchmark, BenchmarkStatus, Endpoint};
 const MAX_DURATION: Duration = Duration::from_secs(20 * 60);
 const ABORT_POLL: Duration = Duration::from_millis(750);
 
-/// The engine plan for a benchmark: one stage per concurrency level, capped by cost and time.
+/// The engine plan for a benchmark: one stage per concurrency level, capped by time.
 pub fn plan(benchmark: &Benchmark, endpoint: &Endpoint) -> LoadPlan {
     let request = ChatRequest::prompt(endpoint.model.clone(), benchmark.prompt.text())
         .with_max_tokens(benchmark.max_tokens.max(1) as u32)
@@ -29,23 +29,7 @@ pub fn plan(benchmark: &Benchmark, endpoint: &Endpoint) -> LoadPlan {
         })
         .collect();
 
-    let plan = LoadPlan::new(request, stages).with_max_duration(MAX_DURATION);
-
-    // An unpriced endpoint (local or free) cannot spend, and the engine refuses a cap without prices...
-    match probes::pricing(endpoint) {
-        Some(pricing) => plan.with_pricing(pricing).with_max_cost_usd(benchmark.max_cost),
-        None => plan,
-    }
-}
-
-/// Estimated cost of the whole run, before anything is sent. Zero for unpriced endpoints.
-pub fn forecast(benchmark: &Benchmark, endpoint: &Endpoint) -> f64 {
-    plan(benchmark, endpoint)
-        .forecast(
-            benchmark.prompt.approximate_tokens(),
-            benchmark.max_tokens.max(1) as u64,
-        )
-        .map_or(0.0, |forecast| forecast.usd)
+    LoadPlan::new(request, stages).with_max_duration(MAX_DURATION)
 }
 
 /// Run the benchmark to its end, storing every request as a sample and progress as it happens.
@@ -108,7 +92,6 @@ async fn store(
                         update!(benchmark {
                             requests_done: benchmark.requests_done + 1,
                             errors,
-                            cost: benchmark.cost + sample.cost,
                         })
                         .await?;
                     }
@@ -131,7 +114,7 @@ async fn finish(benchmark: &mut Benchmark, report: &LoadReport) -> laravel::Resu
     let status = match report.stop_reason {
         StopReason::Completed => BenchmarkStatus::Completed,
         StopReason::Aborted => BenchmarkStatus::Aborted,
-        StopReason::SpendCap => BenchmarkStatus::SpendCap,
+        StopReason::SpendCap => BenchmarkStatus::Aborted,
         StopReason::MaxDuration => BenchmarkStatus::MaxDuration,
     };
 

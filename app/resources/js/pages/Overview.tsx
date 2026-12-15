@@ -3,7 +3,7 @@ import { Heartbeat, Legend, LineChart } from '@/components/charts';
 import { StatusChip, td, th } from '@/components/endpoint';
 import { Card, EmptyState, labelClass, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { milliseconds, price, usd } from '@/lib/format';
+import { milliseconds } from '@/lib/format';
 import { grid } from '@/lib/series';
 import { IncidentList } from '@/components/IncidentList';
 import type { Beat, Endpoint, Incident, Point, Summary } from '@/types';
@@ -14,22 +14,21 @@ interface Props {
     series: Point[];
     beats: Beat[];
     incidents: Incident[];
-    spend: { today: number; month: number; monthlyBudget: number };
     paused: { instance: boolean; user: boolean };
 }
 
-export default function Overview({ endpoints, summaries, series, beats, incidents, spend, paused }: Props) {
+export default function Overview({ endpoints, summaries, series, beats, incidents, paused }: Props) {
     usePoll(15_000);
 
     if (endpoints.length === 0) {
         return (
-            <AppLayout title="Overview" summary="Health, latency and spend across the endpoints you monitor">
+            <AppLayout title="Overview" summary="Health, latency and throughput across the endpoints you monitor">
                 <EmptyState
                     title="Nothing is being watched yet"
                     action={{ href: '/endpoints/create', label: 'Add an endpoint' }}
                 >
-                    Register an inference endpoint and InferenceWatch starts probing it: time to first token,
-                    throughput, availability and cost.
+                    Register an inference endpoint and InferenceWatch starts probing it: time to first token, throughput
+                    and availability.
                 </EmptyState>
             </AppLayout>
         );
@@ -40,7 +39,6 @@ export default function Overview({ endpoints, summaries, series, beats, incident
     const limited = sum(summaries, (item) => item.rateLimited);
     const chart = grid(series, 24, 1200, Date.now());
     const up = endpoints.filter((endpoint) => endpoint.status === 'operational').length;
-    const budgetUsed = spend.monthlyBudget > 0 ? Math.min(100, (spend.month / spend.monthlyBudget) * 100) : 0;
     const summaryOf = (endpoint: Endpoint) => summaries.find((item) => item.endpointId === endpoint.id);
 
     return (
@@ -55,7 +53,7 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                 >
                     {paused.instance
                         ? 'An admin has paused all probes on this instance. Nothing is being sent to any provider.'
-                        : 'Your probes are paused. Resume them under Settings → Budgets and safeguards.'}
+                        : 'Your probes are paused. Resume them under Settings → Safeguards.'}
                 </p>
             )}
 
@@ -82,11 +80,8 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                 >
                     {total - ok} failed · {limited} rate-limited
                 </Kpi>
-                <Kpi label="Spend today" tag="E" value={usd(spend.today)} unit="">
-                    {usd(spend.month, 2)} of {usd(spend.monthlyBudget, 2)} this month
-                    <span className="mt-1.5 block h-1 rounded-full bg-line" aria-hidden="true">
-                        <span className="block h-1 rounded-full bg-accent" style={{ width: `${budgetUsed}%` }} />
-                    </span>
+                <Kpi label="Probes" tag="M" value={String(total)} unit="">
+                    sent in the last 24 hours
                 </Kpi>
             </div>
 
@@ -157,7 +152,7 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                     <div className="overflow-x-auto">
                         <table
                             aria-label="Endpoint performance, last 24 hours"
-                            className="w-full min-w-[820px] border-separate border-spacing-0"
+                            className="w-full min-w-[700px] border-separate border-spacing-0"
                         >
                             <thead>
                                 <tr>
@@ -181,9 +176,6 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         Errors
-                                    </th>
-                                    <th scope="col" className={`${th} text-right`}>
-                                        $ / 1M in · out
                                     </th>
                                 </tr>
                             </thead>
@@ -229,9 +221,6 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                                             >
                                                 {errors === null ? '—' : `${errors.toFixed(1)}%`}
                                             </td>
-                                            <td className={`${td} num text-right text-ink-3`}>
-                                                {price(endpoint.input_price)} · {price(endpoint.output_price)}
-                                            </td>
                                         </tr>
                                     );
                                 })}
@@ -251,7 +240,7 @@ export default function Overview({ endpoints, summaries, series, beats, incident
                 >
                     <IncidentList
                         incidents={incidents}
-                        empty="No incidents. Rules watch for downtime, rate limiting, TTFT regressions and budget stops."
+                        empty="No incidents. Rules watch for downtime, rate limiting and TTFT regressions."
                     />
                 </Card>
             </div>
@@ -272,9 +261,6 @@ export function ProvenanceKey() {
             </span>
             <span className="inline-flex items-center gap-1.5">
                 <Provenance kind="E" /> estimated
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-                <Provenance kind="U" /> entered by you
             </span>
         </div>
     );

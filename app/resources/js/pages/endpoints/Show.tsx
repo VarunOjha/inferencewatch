@@ -1,11 +1,10 @@
 import { Form, Link, router, usePoll } from '@inertiajs/react';
 import { Heartbeat, Legend, LineChart } from '@/components/charts';
 import { StatusChip, td, th } from '@/components/endpoint';
-import { PriceFields } from '@/components/PriceFields';
 import { ProbePolicyFields } from '@/components/ProbePolicyFields';
 import { Button, buttonClass, Card, Chip, Field, Input, labelClass, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { milliseconds, price, timeFromNow, usd } from '@/lib/format';
+import { milliseconds, timeFromNow } from '@/lib/format';
 import { grid } from '@/lib/series';
 import { type Credential, type Endpoint, type Point, providerLabels, type Sample, type Summary } from '@/types';
 
@@ -15,10 +14,9 @@ interface Props {
     summary: Summary | null;
     series: Point[];
     samples: Sample[];
-    spentToday: number;
 }
 
-export default function Show({ endpoint, credential, summary, series, samples, spentToday }: Props) {
+export default function Show({ endpoint, credential, summary, series, samples }: Props) {
     usePoll(10_000);
 
     const chart = grid(series, 24, 1200, Date.now());
@@ -57,11 +55,6 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                     <Fact label="Tokens / s" value={summary?.tokensPerSecond?.toFixed(1) ?? '—'} tag="M" />
                     <Fact label="E2E p95" value={milliseconds(summary?.e2eP95 ?? null)} tag="M" />
                     <Fact label="Availability" value={availability} tag="M" />
-                    <Fact
-                        label="Spent today"
-                        value={`${usd(spentToday)} of ${usd(endpoint.daily_budget, 2)}`}
-                        tag="E"
-                    />
                 </dl>
             </Card>
 
@@ -119,9 +112,6 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                                     <th scope="col" className={`${th} text-right`}>
                                         E2E
                                     </th>
-                                    <th scope="col" className={`${th} text-right`}>
-                                        Cost
-                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -156,7 +146,6 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                                             {sample.tokens_per_second?.toFixed(1) ?? '—'}
                                         </td>
                                         <td className={`${td} num text-right`}>{milliseconds(sample.e2e_ms)}</td>
-                                        <td className={`${td} num text-right text-ink-3`}>{usd(sample.cost, 6)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -172,16 +161,11 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                         label="Credential"
                         value={credential ? `${credential.label} · ••••${credential.last_four}` : 'None'}
                     />
-                    <Fact
-                        label="Price per 1M tokens"
-                        value={`${price(endpoint.input_price)} in · ${price(endpoint.output_price)} out`}
-                        tag="U"
-                    />
                     <Fact label="Last probe" value={timeFromNow(endpoint.last_probed_at)} />
                 </dl>
             </Card>
 
-            <Card title="Probe policy and prices">
+            <Card title="Probe policy">
                 <Form
                     action={`/endpoints/${endpoint.id}`}
                     method="patch"
@@ -206,11 +190,6 @@ export default function Show({ endpoint, credential, summary, series, samples, s
                                 </label>
                             </div>
                             <ProbePolicyFields errors={errors} endpoint={endpoint} withTimeout />
-                            <PriceFields
-                                errors={errors}
-                                endpoint={endpoint}
-                                required={endpoint.provider === 'openrouter'}
-                            />
                             <div>
                                 <Button type="submit" tone="primary" disabled={processing}>
                                     Save
@@ -242,7 +221,7 @@ export default function Show({ endpoint, credential, summary, series, samples, s
     );
 }
 
-function Fact({ label, value, tag }: { label: string; value: string; tag?: 'M' | 'R' | 'E' | 'U' }) {
+function Fact({ label, value, tag }: { label: string; value: string; tag?: 'M' | 'R' | 'E' }) {
     return (
         <div className="rounded-ctl border border-line px-3 py-2.5">
             <dt className={`${labelClass} flex items-center justify-between`}>
