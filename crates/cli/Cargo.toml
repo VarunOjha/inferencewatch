@@ -1,0 +1,15 @@
+[package]
+name = "inferencewatch-cli"
+description = "iw: command line interface to the InferenceWatch measurement engine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "iw"
+path = "src/main.rs"
+
+[dependencies]
+inferencewatch-engine = { path = "../engine" }
