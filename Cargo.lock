@@ -1423,7 +1423,10 @@ dependencies = [
 name = "inferencewatch-cli"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "inferencewatch-engine",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
