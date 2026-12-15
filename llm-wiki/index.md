@@ -1,0 +1,8 @@
+# llm-wiki
+
+Working memory for agents and maintainers. Product docs live in `docs/`; this folder records what was done and why.
+
+| Page | Summary |
+|---|---|
+| [log](log.md) | One row per action, newest last |
+| [sessions/2026-12-14-planning](sessions/2026-12-14-planning.md) | Planning questions, design approval, M0 foundations |

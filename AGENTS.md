@@ -1,0 +1,42 @@
+# AGENTS.md
+
+Instructions for coding agents (Claude Code, Codex, Cursor and others) working in this repository.
+Humans: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## What this is
+
+InferenceWatch measures how LLM inference is *served*: latency, throughput, reliability, cost.
+Pre-alpha. Read [docs/roadmap.md](docs/roadmap.md) to see which milestone is current, and work only on that.
+
+## Read before you change anything
+
+| Need | File |
+|---|---|
+| How the parts fit | [docs/architecture.md](docs/architecture.md) |
+| Why it is built this way | [docs/decisions.md](docs/decisions.md) |
+| Exact metric definitions | [docs/metrics.md](docs/metrics.md) |
+| Colors, type, UI rules | [docs/design.md](docs/design.md) |
+| Known framework problems | [LARAVEL_RUST_FINDINGS.md](LARAVEL_RUST_FINDINGS.md) |
+| What happened recently | [llm-wiki/log.md](llm-wiki/log.md) |
+
+## Hard rules
+
+1. **Docker only.** Do not install or assume Rust, Node or Postgres on the host.
+2. **Secrets.** Never commit credentials. Provider keys never go to the frontend, logs, fixtures or Inertia props.
+3. **Spend.** Tests and CI never call a paid provider. Use the mock OpenAI-compatible server. Anything that sends real requests needs the user's explicit go-ahead.
+4. **Engine independence.** `crates/engine` has no dependency on Laravel for Rust.
+5. **Provenance.** Every metric is tagged measured, provider-reported or estimated, from the engine through the database to the UI.
+6. **Framework problems.** Verify behavior against the framework's docs and source before picking a dependency or pattern. When the framework is wrong or missing something: stop, write it up in `LARAVEL_RUST_FINDINGS.md`, and tell the maintainer. Do not silently work around it, and do not open upstream issues or pull requests yourself.
+7. **Scope.** v1 has two roles (admin, member) and no teams. Don't add enterprise auth.
+
+## Working agreement
+
+- Small, phase-wise commits using Conventional Commits.
+- Tests with every behavior change.
+- Keep docs in step with the code in the same commit.
+- Maintain the wiki:
+  - one row per action in [llm-wiki/log.md](llm-wiki/log.md);
+  - one page per working session in `llm-wiki/sessions/YYYY-MM-DD-<topic>.md` (goal, steps, open items);
+  - keep [llm-wiki/index.md](llm-wiki/index.md) current.
+- Prefer tables and Mermaid diagrams to long prose in docs.
+- Scripts a person must run go in `run/` (git-ignored) or, if reusable, `scripts/`.

@@ -1,0 +1,14 @@
+# local-only helper scripts and logs
+run/
+# secrets and local config
+.env
+.env.*
+!.env.example
+# build output
+target/
+node_modules/
+public/build/
+storage/logs/
+# archify working files (delivered diagrams live in docs/architecture)
+.archify/
+.DS_Store
