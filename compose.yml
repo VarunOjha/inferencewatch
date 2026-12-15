@@ -1,0 +1,83 @@
+# InferenceWatch: `docker compose up` starts everything.
+# Settings come from .env (copy .env.example); every value has a working default.
+name: inferencewatch
+
+x-app: &app
+  image: inferencewatch:local
+  build: { context: ., dockerfile: docker/Dockerfile }
+  restart: unless-stopped
+  env_file: [ { path: .env, required: false } ]
+  environment: &env
+    APP_NAME: InferenceWatch
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    DB_CONNECTION: postgres
+    DATABASE_URL: postgres://${POSTGRES_USER:-inferencewatch}:${POSTGRES_PASSWORD:-inferencewatch}@postgres:5432/${POSTGRES_DB:-inferencewatch}
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    BROADCAST_CONNECTION: reverb
+    REVERB_APP_ID: inferencewatch
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+  volumes: [ "data:/data" ]
+  depends_on:
+    init: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-inferencewatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inferencewatch}
+      POSTGRES_DB: ${POSTGRES_DB:-inferencewatch}
+    volumes: [ "pgdata:/var/lib/postgresql" ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Runs once per start: creates instance secrets on first boot, then migrates.
+  init:
+    <<: *app
+    restart: "no"
+    command: ["init"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  app:
+    <<: *app
+    command: ["serve"]
+    ports: [ "${IW_PORT:-8000}:8000" ]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["queue:work"]
+
+  scheduler:
+    <<: *app
+    command: ["schedule:work"]
+
+  reverb:
+    <<: *app
+    command: ["reverb:start"]
+    ports: [ "${IW_WS_PORT:-8080}:8080" ]
+    healthcheck:
+      # Any HTTP answer means the server is accepting connections.
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+volumes:
+  pgdata: {}
+  data: {}

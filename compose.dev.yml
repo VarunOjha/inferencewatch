@@ -1,0 +1,19 @@
+# Development and test stack. Usage: scripts/dev.sh <command>
+name: inferencewatch-dev
+services:
+  dev:
+    build: { context: ., dockerfile: docker/dev.Dockerfile }
+    user: "1000:1000"
+    working_dir: /src
+    volumes: [ ".:/src", "cargo-home:/cargo-home", "target:/target" ]
+    environment:
+      APP_ENV: testing
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://postgres:password@postgres:5432/inferencewatch_test
+    depends_on: { postgres: { condition: service_healthy } }
+    command: sleep infinity
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_PASSWORD: password, POSTGRES_DB: inferencewatch_test }
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 3s, timeout: 3s, retries: 20 }
+volumes: { cargo-home: {}, target: {} }

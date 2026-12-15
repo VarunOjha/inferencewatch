@@ -1,0 +1,10 @@
+.git
+.archify
+target
+**/node_modules
+app/public/build
+docs
+llm-wiki
+run
+.env
+.env.*
