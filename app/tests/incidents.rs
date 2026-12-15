@@ -169,3 +169,55 @@ async fn a_webhook_url_must_be_http(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_slower_last_hour_opens_a_ttft_regression_and_recovery_resolves_it(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut endpoint = endpoint_at(&user, "http://127.0.0.1:9/v1".into()).await?;
+    update!(endpoint {
+        status: app::models::EndpointStatus::Operational
+    })
+    .await?;
+
+    let probe = async |ttft: f64, hours_old: i64| {
+        create!(app::models::Sample {
+            endpoint_id: endpoint.id,
+            user_id: user.id,
+            outcome: app::models::Sample::OK,
+            ttft_ms: ttft,
+            measured_at: laravel::now() - hours_old.hours() - 1.minutes(),
+        })
+        .await
+    };
+
+    for hours_old in 2..27 {
+        probe(100.0, hours_old).await?;
+    }
+    let mut latest = probe(300.0, 0).await?;
+    for _ in 0..5 {
+        latest = probe(300.0, 0).await?;
+    }
+
+    app::actions::incidents::evaluate(&endpoint, &latest).await?;
+    let incident = Incident::open_for(endpoint.id, IncidentKind::TtftRegression)
+        .await?
+        .expect("a regression incident");
+    assert!(incident.detail.contains("+200%"), "{}", incident.detail);
+
+    app::models::Sample::query()
+        .filter(app::models::Sample::ttft_ms.eq(300.0))
+        .delete()
+        .await?;
+    for _ in 0..6 {
+        latest = probe(105.0, 0).await?;
+    }
+
+    app::actions::incidents::evaluate(&endpoint, &latest).await?;
+    assert!(
+        Incident::open_for(endpoint.id, IncidentKind::TtftRegression)
+            .await?
+            .is_none()
+    );
+
+    Ok(())
+}
