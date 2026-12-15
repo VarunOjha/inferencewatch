@@ -15,3 +15,7 @@ All notable changes are recorded here. The format follows
 - App shell in the approved design: sidebar navigation, Terminal (dark) and Printout (light) themes, settings for profile, password and appearance, users and invites page for admins.
 - Engine: streaming OpenAI-compatible client that measures TTFT, TPOT, inter-token latency and tokens per second; classified failures; cost estimates and forecasts; a closed-loop load generator with abort, spend cap and duration cap; in-process mock provider for tests. `iw probe` and `iw bench` commands.
 - Credentials (encrypted at rest, OpenRouter keys verified before saving) and endpoints (OpenRouter with catalog prices, or any OpenAI-compatible base URL) with a per-endpoint probe policy and daily budget.
+- Continuous probes: the scheduler queues due endpoints every minute, the worker measures them through the engine and stores samples; endpoint status follows results (operational, degraded, rate limited, down).
+- Live Overview and endpoint pages: KPI tiles, TTFT percentiles, probe heartbeat, recent probes, "Probe now"; pages refresh by polling.
+- Spend safeguards for probes: per-endpoint daily budget, per-user monthly cap, per-user pause and an admin kill switch for the whole instance, all enforced in the worker before a request is sent.
+- `iw mock`: a fake OpenAI-compatible provider, and a `demo` Compose profile that runs it, for trying the product without spending anything.

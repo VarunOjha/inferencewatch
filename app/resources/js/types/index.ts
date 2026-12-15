@@ -17,7 +17,14 @@ export interface SharedProps {
 }
 
 export type Provider = 'openrouter' | 'openai_compatible';
-export type EndpointStatus = 'unknown' | 'operational' | 'degraded' | 'rate_limited' | 'down' | 'paused';
+export type EndpointStatus =
+    | 'unknown'
+    | 'operational'
+    | 'degraded'
+    | 'rate_limited'
+    | 'down'
+    | 'over_budget'
+    | 'paused';
 export type ProbePrompt = 'short' | 'medium' | 'long';
 
 export interface Credential {
@@ -54,3 +61,52 @@ export const providerLabels: Record<Provider, string> = {
     openrouter: 'OpenRouter',
     openai_compatible: 'OpenAI-compatible',
 };
+
+export interface Summary {
+    endpointId: number;
+    total: number;
+    ok: number;
+    rateLimited: number;
+    ttftP50: number | null;
+    ttftP95: number | null;
+    ttftP99: number | null;
+    e2eP50: number | null;
+    e2eP95: number | null;
+    e2eP99: number | null;
+    tpot: number | null;
+    itlP95: number | null;
+    tokensPerSecond: number | null;
+    cost: number;
+}
+
+export interface Point {
+    at: string;
+    p50: number | null;
+    p95: number | null;
+    p99: number | null;
+    total: number;
+    ok: number;
+    cost: number;
+}
+
+export interface Beat {
+    endpointId: number;
+    outcome: string;
+    measuredAt: string;
+}
+
+export interface Sample {
+    id: number;
+    outcome: string;
+    http_status: number | null;
+    ttft_ms: number | null;
+    e2e_ms: number | null;
+    tpot_ms: number | null;
+    tokens_per_second: number | null;
+    completion_tokens: number | null;
+    tokens_reported: boolean;
+    cost: number;
+    upstream: string | null;
+    error: string | null;
+    measured_at: string;
+}

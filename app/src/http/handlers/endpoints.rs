@@ -4,8 +4,8 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Credential, Endpoint, ProbePrompt, Provider, User};
-use crate::services::openrouter;
+use crate::models::{Credential, Endpoint, ProbePrompt, Provider, Sample, User};
+use crate::services::{metrics, openrouter, spend};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -54,8 +54,13 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .order_by(Endpoint::created_at.asc())
         .get()
         .await?;
+    let summaries = metrics::summaries(user.id, metrics::hours_ago(24)).await?;
+    let beats = metrics::heartbeats(user.id, 60).await?;
 
-    Ok(inertia::render("endpoints/Index", props! { endpoints }))
+    Ok(inertia::render(
+        "endpoints/Index",
+        props! { endpoints, summaries, beats },
+    ))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -134,7 +139,24 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
         None => None,
     };
 
-    Ok(inertia::render("endpoints/Show", props! { endpoint, credential }))
+    let since = metrics::hours_ago(24);
+    let summary = metrics::summaries(user.id, since)
+        .await?
+        .into_iter()
+        .find(|summary| summary.endpoint_id == endpoint.id as i64);
+    let series = metrics::ttft_series(user.id, Some(endpoint.id), since, 1_200).await?;
+    let samples = Sample::query()
+        .filter(Sample::endpoint_id.eq(endpoint.id) & Sample::benchmark_id.is_null())
+        .order_by(Sample::measured_at.desc())
+        .limit(60)
+        .get()
+        .await?;
+    let spent_today = spend::endpoint_today(&endpoint).await?;
+
+    Ok(inertia::render(
+        "endpoints/Show",
+        props! { endpoint, credential, summary, series, samples, spentToday => spent_today },
+    ))
 }
 
 pub async fn update(

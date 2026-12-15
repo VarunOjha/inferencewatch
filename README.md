@@ -67,7 +67,15 @@ Then open <http://localhost:8000>. If you browse to it under another host name o
 
 Sign in with the admin email and password from `.env`. Invite other people from **Settings → Users and invites**. If you lose the admin password, run `docker compose exec app inferencewatch admin:reset-password <email>`.
 
-Accounts and the app shell work today; endpoints, probes and benchmarks land milestone by milestone.
+Accounts, endpoints, continuous probes and budgets work today; benchmarks, comparison and analytics land milestone by milestone.
+
+### Try it without spending anything
+
+```bash
+docker compose --profile demo up -d
+```
+
+This also starts a fake provider. Add an endpoint with provider **OpenAI-compatible**, base URL `http://mock:9900/v1` and any model name, and probes start flowing within a minute.
 
 ## Development
 

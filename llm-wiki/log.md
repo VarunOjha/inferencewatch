@@ -15,3 +15,6 @@
 | 2026-12-15 | m2-auth | docker | init now runs `admin:ensure` after migrate; first start requires IW_ADMIN_EMAIL / IW_ADMIN_PASSWORD | ✅ |
 | 2026-12-15 | m3-engine | engine | Built by a background agent, reviewed by test run: client, SSE parsing, timings, failure classes, cost, load generator, mock, `iw probe`/`iw bench`; 56 engine + CLI tests; never run against a real provider | ✅ |
 | 2026-12-15 | m4-endpoints | app | Credentials (Encrypted column, key check via OpenRouter `/key`), endpoints (catalog prices, probe policy, daily budget), ownership returns 404 across users; 8 tests | ✅ |
+| 2026-12-15 | m5-probes | app | samples table, `RunProbe` job, `probes:queue-due` schedule, status transitions, metrics queries (percentile_cont), live Overview / endpoint pages with polling; verified on the running stack against `iw mock` | ✅ |
+| 2026-12-15 | m6-budgets | app | Endpoint daily budget, user monthly cap, user pause, admin instance pause; enforced before sending; tests prove blocked probes never reach the provider | ✅ (incidents and webhook still to do) |
+| 2026-12-15 | m5-probes | docs | Decisions 11 (no partitions/rollups yet) and 12 (polling before broadcasting) recorded as amendments | ✅ |

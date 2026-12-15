@@ -103,6 +103,9 @@ pub struct RecordedRequest {
     pub body: Value,
 }
 
+/// Requests kept for inspection; later ones are served but not recorded.
+const MAX_RECORDED_REQUESTS: usize = 10_000;
+
 type BehaviorFn = dyn Fn(usize) -> MockBehavior + Send + Sync;
 
 /// A running mock server. Stops when dropped.
@@ -122,9 +125,23 @@ impl MockServer {
     pub async fn start_with(
         behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
     ) -> Self {
-        let listener = TcpListener::bind(("127.0.0.1", 0))
+        Self::start_on(SocketAddr::from(([127, 0, 0, 1], 0)), behavior)
             .await
-            .expect("bind mock server");
+            .expect("bind mock server")
+    }
+
+    /// Starts a server on a chosen address, for running the mock as a stand-in provider.
+    pub async fn start_on(
+        addr: SocketAddr,
+        behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
+    ) -> std::io::Result<Self> {
+        Ok(Self::serve(TcpListener::bind(addr).await?, behavior))
+    }
+
+    fn serve(
+        listener: TcpListener,
+        behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
+    ) -> Self {
         let addr = listener.local_addr().expect("mock server address");
         let requests = Arc::new(Mutex::new(Vec::new()));
         let behavior: Arc<BehaviorFn> = Arc::new(behavior);
@@ -179,7 +196,12 @@ async fn serve_connection(
     socket.set_nodelay(true)?;
     let mut buffer = Vec::new();
     while let Some(request) = read_request(&mut socket, &mut buffer).await? {
-        recorded.lock().expect("mock request log").push(request);
+        {
+            let mut log = recorded.lock().expect("mock request log");
+            if log.len() < MAX_RECORDED_REQUESTS {
+                log.push(request);
+            }
+        }
         let behavior = behavior(counter.fetch_add(1, Ordering::SeqCst));
         if !respond(&mut socket, &behavior).await? {
             break;

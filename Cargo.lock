@@ -1409,6 +1409,7 @@ dependencies = [
 name = "inferencewatch"
 version = "0.1.0"
 dependencies = [
+ "inferencewatch-engine",
  "laravel-rust",
  "mimalloc",
  "serde",

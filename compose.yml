@@ -78,6 +78,14 @@ services:
       retries: 6
       start_period: 5s
 
+  # Optional fake provider for demos and development: `docker compose --profile demo up -d`.
+  # Register it as an OpenAI-compatible endpoint with base URL http://mock:9900/v1. It costs nothing.
+  mock:
+    image: inferencewatch:local
+    profiles: ["demo"]
+    restart: unless-stopped
+    entrypoint: ["iw", "mock", "--listen", "0.0.0.0:9900"]
+
 volumes:
   pgdata: {}
   data: {}

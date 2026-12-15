@@ -1,3 +1,4 @@
+pub mod budget;
 pub mod credentials;
 pub mod disabled_users;
 pub mod password;

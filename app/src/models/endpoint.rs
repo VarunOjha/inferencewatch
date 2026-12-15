@@ -14,6 +14,7 @@ pub enum EndpointStatus {
     Degraded,
     RateLimited,
     Down,
+    OverBudget,
     Paused,
 }
 

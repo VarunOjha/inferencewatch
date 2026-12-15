@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{
-    credentials, disabled_users, password, profile, signup_policy, user_invites, users,
+    budget, credentials, disabled_users, password, profile, signup_policy, user_invites, users,
 };
-use crate::http::handlers::{endpoints, invitations, overview, registrations, sections, sessions};
+use crate::http::handlers::{endpoint_probes, endpoints, invitations, overview, registrations, sections, sessions};
 use crate::http::middleware::{ensure_active, require_admin};
 
 pub fn routes(route: &mut Router) {
@@ -27,6 +27,7 @@ pub fn routes(route: &mut Router) {
         route.get("/endpoints/{endpoint}", endpoints::show);
         route.patch("/endpoints/{endpoint}", endpoints::update);
         route.delete("/endpoints/{endpoint}", endpoints::destroy);
+        route.post("/endpoints/{endpoint}/probes", endpoint_probes::store);
         route.get("/compare", sections::compare);
         route.get("/benchmarks", sections::benchmarks);
         route.get("/analytics", sections::analytics);
@@ -34,6 +35,8 @@ pub fn routes(route: &mut Router) {
         route.get("/settings", profile::show);
         route.patch("/settings/profile", profile::update);
         route.put("/settings/password", password::update);
+        route.get("/settings/budget", budget::show);
+        route.put("/settings/budget", budget::update);
         route.get("/settings/credentials", credentials::index);
         route.post("/settings/credentials", credentials::store);
         route.delete("/settings/credentials/{credential}", credentials::destroy);
@@ -48,6 +51,7 @@ pub fn routes(route: &mut Router) {
             route.post("/invites", user_invites::store);
             route.delete("/invites/{invite}", user_invites::destroy);
             route.put("/signup-policy", signup_policy::update);
+            route.put("/instance-pause", budget::pause_instance);
         });
     });
 

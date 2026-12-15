@@ -1,15 +1,20 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePoll } from '@inertiajs/react';
+import { Heartbeat } from '@/components/charts';
 import { StatusChip, td, th } from '@/components/endpoint';
 import { buttonClass, Card, EmptyState, Provenance } from '@/components/ui';
 import { AppLayout } from '@/layouts/AppLayout';
-import { interval, price, timeFromNow } from '@/lib/format';
-import { type Endpoint, providerLabels } from '@/types';
+import { interval, milliseconds, price, timeFromNow } from '@/lib/format';
+import { type Beat, type Endpoint, providerLabels, type Summary } from '@/types';
 
 interface Props {
     endpoints: Endpoint[];
+    summaries: Summary[];
+    beats: Beat[];
 }
 
-export default function Index({ endpoints }: Props) {
+export default function Index({ endpoints, summaries, beats }: Props) {
+    usePoll(15_000);
+
     const add = (
         <Link href="/endpoints/create" className={buttonClass('primary')}>
             + Add endpoint
@@ -31,7 +36,7 @@ export default function Index({ endpoints }: Props) {
                     <div className="overflow-x-auto">
                         <table
                             aria-label="Registered endpoints"
-                            className="w-full min-w-[760px] border-separate border-spacing-0"
+                            className="w-full min-w-[980px] border-separate border-spacing-0"
                         >
                             <thead>
                                 <tr>
@@ -49,6 +54,12 @@ export default function Index({ endpoints }: Props) {
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         $ / 1M in · out <Provenance kind="R" />
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        TTFT p50 <Provenance kind="M" />
+                                    </th>
+                                    <th scope="col" className={th}>
+                                        Last 60 probes
                                     </th>
                                     <th scope="col" className={th}>
                                         Last probe
@@ -78,6 +89,17 @@ export default function Index({ endpoints }: Props) {
                                         </td>
                                         <td className={`${td} num text-right text-ink-3`}>
                                             {price(endpoint.input_price)} · {price(endpoint.output_price)}
+                                        </td>
+                                        <td className={`${td} num text-right text-ink`}>
+                                            {milliseconds(
+                                                summaries.find((item) => item.endpointId === endpoint.id)?.ttftP50 ??
+                                                    null,
+                                            )}
+                                        </td>
+                                        <td className={`${td} w-[190px]`}>
+                                            <Heartbeat
+                                                beats={beats.filter((beat) => beat.endpointId === endpoint.id)}
+                                            />
                                         </td>
                                         <td className={`${td} text-ink-3`}>{timeFromNow(endpoint.last_probed_at)}</td>
                                     </tr>

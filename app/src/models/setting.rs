@@ -14,6 +14,43 @@ pub struct Setting {
     pub updated_at: Timestamp,
 }
 
+impl Setting {
+    const PROBES_PAUSED: &'static str = "probes_paused";
+
+    /// The admin's instance-wide kill switch: nothing is sent to any provider while it is on.
+    pub async fn probes_paused() -> laravel::Result<bool> {
+        let saved = Setting::query()
+            .filter(Setting::key.eq(Self::PROBES_PAUSED))
+            .first()
+            .await?;
+
+        Ok(saved.is_some_and(|setting| setting.value == "true"))
+    }
+
+    pub async fn pause_probes(paused: bool) -> laravel::Result<()> {
+        let value = if paused { "true" } else { "false" };
+
+        match Setting::query()
+            .filter(Setting::key.eq(Self::PROBES_PAUSED))
+            .first()
+            .await?
+        {
+            Some(mut setting) => {
+                update!(setting { value }).await?;
+            }
+            None => {
+                create!(Setting {
+                    key: Self::PROBES_PAUSED,
+                    value
+                })
+                .await?;
+            }
+        }
+
+        Ok(())
+    }
+}
+
 /// Who may create an account on this instance.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]

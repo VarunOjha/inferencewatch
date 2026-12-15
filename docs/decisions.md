@@ -14,6 +14,8 @@ Short architecture decision records. Add a new row and section when a decision c
 | 8 | 2026-12-14 | Live updates through framework broadcasting, polling as fallback | Accepted |
 | 9 | 2026-12-14 | Terminal/printout theme tokens, sans UI text with mono numbers | Accepted |
 | 10 | 2026-12-14 | Framework bugs: pause, fix upstream by pull request, then resume | Accepted |
+| 11 | 2026-12-15 | Samples in one plain table, percentiles computed on read; partitions and rollups deferred | Accepted, amends 4 |
+| 12 | 2026-12-15 | Live pages refresh by polling first; broadcasting comes later | Accepted, amends 8 |
 
 ## 1. Laravel for Rust
 Chosen deliberately although it is beta: a second goal of this project is to find and fix real framework problems. Cost: breaking changes and gaps. Mitigation: pin the version, record everything in `LARAVEL_RUST_FINDINGS.md`.
@@ -44,3 +46,9 @@ See [design.md](design.md).
 
 ## 10. Framework bugs
 When implementation hits a framework bug: stop, reproduce it, fix it in a fork, and the maintainer opens a pull request upstream. Work resumes when it is accepted. If it is rejected, apply an app-level workaround and record it.
+
+## 11. Plain samples table for now
+Decision 4 planned time partitions and rollup tables. At one probe per minute per endpoint, a busy install writes tens of thousands of rows a day, which PostgreSQL aggregates with `percentile_cont` in milliseconds using the `(endpoint_id, measured_at)` index. So v1 stores samples in one table and computes percentiles when a page loads. Partitioning and rollups return when measured query times call for them; the read queries live in one module (`app/src/services/metrics.rs`) so that change stays local.
+
+## 12. Polling before broadcasting
+Pages refresh with Inertia polling (10 to 15 seconds). It needs no WebSocket and works everywhere. The Reverb container still runs, and broadcasting will be layered on for benchmark progress once finding F-004 (runtime Echo configuration) is settled.

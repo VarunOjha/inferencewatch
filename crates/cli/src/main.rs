@@ -34,6 +34,27 @@ enum Command {
     Probe(ProbeArgs),
     /// Run a closed-loop benchmark: one stage per concurrency level.
     Bench(BenchArgs),
+    /// Run a fake OpenAI-compatible provider for development and demos. It costs nothing.
+    Mock(MockArgs),
+}
+
+#[derive(Args)]
+struct MockArgs {
+    /// Address to listen on.
+    #[arg(long, default_value = "0.0.0.0:9900")]
+    listen: std::net::SocketAddr,
+    /// Typical time to first token, in milliseconds.
+    #[arg(long, default_value_t = 350)]
+    ttft_ms: u64,
+    /// Typical gap between tokens, in milliseconds.
+    #[arg(long, default_value_t = 14)]
+    inter_token_ms: u64,
+    /// Tokens streamed per response.
+    #[arg(long, default_value_t = 24)]
+    tokens: usize,
+    /// Share of requests answered with an error (0 to 1): half 429, half 503.
+    #[arg(long, default_value_t = 0.03)]
+    error_rate: f64,
 }
 
 /// Options shared by `probe` and `bench`.
@@ -139,6 +160,7 @@ async fn main() -> ExitCode {
     let outcome = match cli.command {
         Command::Probe(args) => probe(args).await,
         Command::Bench(args) => bench(args).await,
+        Command::Mock(args) => mock(args).await,
     };
     match outcome {
         Ok(true) => ExitCode::SUCCESS,
@@ -236,4 +258,60 @@ async fn bench(args: BenchArgs) -> Result<bool, String> {
         print!("{}", output::bench_footer(&report));
     }
     Ok(report.stop_reason == StopReason::Completed && report.errors == 0)
+}
+
+/// Serves fake completions until interrupted. Latency varies request to request so charts look alive.
+async fn mock(args: MockArgs) -> Result<bool, String> {
+    use inferencewatch_engine::mock::{MockBehavior, MockServer};
+    use std::time::Duration;
+
+    let MockArgs {
+        listen,
+        ttft_ms,
+        inter_token_ms,
+        tokens,
+        error_rate,
+    } = args;
+
+    let server = MockServer::start_on(listen, move |index| {
+        // A cheap deterministic hash gives each request its own jitter without a random-number dependency...
+        let noise = |salt: u64| {
+            let mixed = (index as u64 ^ salt)
+                .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                .rotate_left(31)
+                .wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            (mixed >> 11) as f64 / (1u64 << 53) as f64
+        };
+
+        if noise(1) < error_rate {
+            return MockBehavior::error(if noise(2) < 0.5 { 429 } else { 503 });
+        }
+
+        let slow = if noise(3) < 0.05 { 3.0 } else { 1.0 };
+
+        MockBehavior {
+            first_token_delay: Duration::from_millis(
+                (ttft_ms as f64 * (0.7 + 0.6 * noise(4)) * slow) as u64,
+            ),
+            inter_token_delay: Duration::from_millis(
+                (inter_token_ms as f64 * (0.8 + 0.4 * noise(5))) as u64,
+            ),
+            chunks: tokens,
+            usage: Some((24, tokens as u64)),
+            provider: Some("mock".into()),
+            ..MockBehavior::default()
+        }
+    })
+    .await
+    .map_err(|error| format!("cannot listen on {listen}: {error}"))?;
+
+    eprintln!(
+        "mock provider listening on {listen} (base URL {})",
+        server.base_url()
+    );
+    tokio::signal::ctrl_c()
+        .await
+        .map_err(|error| error.to_string())?;
+
+    Ok(true)
 }
