@@ -70,7 +70,8 @@ pub fn probe_table(base_url: &str, r: &RequestResult, cost: Option<&CostEstimate
     let m = &r.metrics;
     let measured = |ms: Option<f64>| ms.map(Metric::measured);
     metric_row(o, "time to headers", measured(r.timings.headers_ms), "ms");
-    metric_row(o, "TTFT", m.ttft_ms, "ms");
+    metric_row(o, "TTFT (first token, reasoning included)", m.ttft_ms, "ms");
+    metric_row(o, "time to first answer token", m.ttfa_ms, "ms");
     metric_row(o, "end-to-end latency", m.e2e_ms, "ms");
     if !r.is_success() {
         metric_row(o, "failed after", measured(Some(r.timings.end_ms)), "ms");

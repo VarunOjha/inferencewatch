@@ -162,6 +162,7 @@ pub async fn record(
         outcome,
         http_status: result.http_status.map(i32::from),
         ttft_ms: metrics.ttft_ms.as_ref().map(|metric| metric.value),
+        ttfa_ms: metrics.ttfa_ms.as_ref().map(|metric| metric.value),
         e2e_ms: metrics.e2e_ms.as_ref().map(|metric| metric.value),
         tpot_ms: metrics.tpot_ms.as_ref().map(|metric| metric.value),
         tokens_per_second: metrics.tokens_per_second.as_ref().map(|metric| metric.value),

@@ -34,6 +34,13 @@ const rows: Row[] = [
     { label: 'TTFT p50', tag: 'M', better: 'lower', value: (_, s) => s?.ttftP50 ?? null, format: milliseconds },
     { label: 'TTFT p95', tag: 'M', better: 'lower', value: (_, s) => s?.ttftP95 ?? null, format: milliseconds },
     {
+        label: 'Time to first answer token p50',
+        tag: 'M',
+        better: 'lower',
+        value: (_, s) => s?.ttfaP50 ?? null,
+        format: milliseconds,
+    },
+    {
         label: 'Time per output token',
         tag: 'M',
         better: 'lower',

@@ -3,7 +3,8 @@ use laravel::time::Timestamp;
 
 /// One measured request: a scheduled probe, a manual probe, or one benchmark request.
 ///
-/// Timings are measured by the engine. Token counts are provider-reported when
+/// Timings are measured by the engine. `ttft_ms` is the first generated token of any kind,
+/// reasoning included; `ttfa_ms` is the first token of the answer itself. Token counts are provider-reported when
 /// `tokens_reported` is true and estimated otherwise.
 #[model]
 pub struct Sample {
@@ -15,6 +16,7 @@ pub struct Sample {
     pub outcome: String,
     pub http_status: Option<i32>,
     pub ttft_ms: Option<f64>,
+    pub ttfa_ms: Option<f64>,
     pub e2e_ms: Option<f64>,
     pub tpot_ms: Option<f64>,
     pub tokens_per_second: Option<f64>,

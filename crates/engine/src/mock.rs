@@ -38,6 +38,10 @@ pub struct MockBehavior {
     pub first_token_delay: Duration,
     /// Delay between consecutive content chunks.
     pub inter_token_delay: Duration,
+    /// Reasoning ("thinking") chunks streamed before the content, as a reasoning model does.
+    pub reasoning_chunks: usize,
+    /// Delta field the reasoning is sent in, such as `reasoning` or `reasoning_content`.
+    pub reasoning_field: String,
     /// Number of content chunks.
     pub chunks: usize,
     /// Text of each content chunk.
@@ -67,6 +71,8 @@ impl Default for MockBehavior {
             headers_delay: Duration::ZERO,
             first_token_delay: Duration::ZERO,
             inter_token_delay: Duration::ZERO,
+            reasoning_chunks: 0,
+            reasoning_field: "reasoning".into(),
             chunks: 5,
             chunk_text: "tok ".into(),
             usage: Some((12, 5)),
@@ -285,6 +291,19 @@ async fn respond(socket: &mut TcpStream, b: &MockBehavior) -> std::io::Result<bo
     )
     .await?;
 
+    for i in 0..b.reasoning_chunks {
+        tokio::time::sleep(if i == 0 {
+            b.first_token_delay
+        } else {
+            b.inter_token_delay
+        })
+        .await;
+        let mut delta = serde_json::Map::new();
+        delta.insert("content".into(), json!(""));
+        delta.insert(b.reasoning_field.clone(), json!("hmm "));
+        send(socket, &event(Value::Object(delta), Value::Null)).await?;
+    }
+
     for i in 0..b.chunks {
         if b.drop_after_chunks == Some(i) {
             return Ok(false);
@@ -294,7 +313,7 @@ async fn respond(socket: &mut TcpStream, b: &MockBehavior) -> std::io::Result<bo
             socket.write_all(b"0\r\n\r\n").await?;
             return Ok(true);
         }
-        tokio::time::sleep(if i == 0 {
+        tokio::time::sleep(if i == 0 && b.reasoning_chunks == 0 {
             b.first_token_delay
         } else {
             b.inter_token_delay

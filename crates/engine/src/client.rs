@@ -286,6 +286,10 @@ fn ms(duration: Duration) -> f64 {
     duration.as_secs_f64() * 1000.0
 }
 
+/// Delta fields in which servers stream a model's reasoning before its answer:
+/// `reasoning` (OpenRouter, Ollama), `reasoning_content` (vLLM, DeepSeek), `thinking`.
+const REASONING_FIELDS: [&str; 3] = ["reasoning", "reasoning_content", "thinking"];
+
 /// What has been seen so far on one response.
 #[derive(Default)]
 struct State {
@@ -331,13 +335,30 @@ impl State {
             if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
                 self.finish_reason = Some(reason.to_owned());
             }
-            let content = choice
-                .get("delta")
-                .and_then(|d| d.get("content"))
-                .and_then(Value::as_str);
-            if content.is_some_and(|c| !c.is_empty()) {
+            let Some(delta) = choice.get("delta") else {
+                continue;
+            };
+            let has_text = |field: &str| {
+                delta
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| !text.is_empty())
+            };
+            let answer = has_text("content");
+            let reasoning = REASONING_FIELDS.iter().any(|field| has_text(field))
+                || delta
+                    .get("reasoning_details")
+                    .and_then(Value::as_array)
+                    .is_some_and(|details| !details.is_empty());
+
+            if answer || reasoning {
                 self.timings.first_token_ms.get_or_insert(at_ms);
                 self.timings.chunks_ms.push(at_ms);
+            }
+            if answer {
+                self.timings.first_answer_ms.get_or_insert(at_ms);
+            } else if reasoning {
+                self.timings.reasoning_chunks += 1;
             }
         }
         Ok(())
@@ -347,6 +368,35 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reasoning_deltas_count_as_tokens_and_answer_time_is_separate() {
+        let mut s = State::default();
+        s.on_event(r#"{"choices":[{"delta":{"role":"assistant","content":""}}]}"#, 1.0)
+            .unwrap();
+        s.on_event(
+            r#"{"choices":[{"delta":{"content":"","reasoning":"Let me think"}}]}"#,
+            10.0,
+        )
+        .unwrap();
+        s.on_event(r#"{"choices":[{"delta":{"reasoning_content":" more"}}]}"#, 20.0)
+            .unwrap();
+        s.on_event(
+            r#"{"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.encrypted"}]}}]}"#,
+            30.0,
+        )
+        .unwrap();
+        assert_eq!(s.timings.first_token_ms, Some(10.0));
+        assert_eq!(s.timings.first_answer_ms, None);
+        assert_eq!(s.timings.reasoning_chunks, 3);
+
+        s.on_event(r#"{"choices":[{"delta":{"content":"Answer"}}]}"#, 40.0)
+            .unwrap();
+        assert_eq!(s.timings.first_token_ms, Some(10.0));
+        assert_eq!(s.timings.first_answer_ms, Some(40.0));
+        assert_eq!(s.timings.chunks_ms, vec![10.0, 20.0, 30.0, 40.0]);
+        assert_eq!(s.timings.reasoning_chunks, 3);
+    }
 
     #[test]
     fn empty_and_role_only_deltas_are_not_content() {

@@ -31,3 +31,6 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 - Add endpoint defaults to OpenAI-compatible; OpenRouter is the second option.
+
+### Fixed
+- Reasoning ("thinking") models showed no TTFT, TPOT or tokens per second, because only answer text was counted as tokens. Reasoning chunks (`reasoning`, `reasoning_content`, `thinking`, `reasoning_details`) now count: TTFT is the first generated token of any kind, and a new "time to first answer token" records when the answer text began. Samples gain a `ttfa_ms` column; the API, CSV export, endpoint page and Compare show it.

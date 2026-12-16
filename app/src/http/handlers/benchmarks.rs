@@ -174,18 +174,19 @@ pub async fn export(
     }
 
     let mut csv = String::from(
-        "stage,outcome,http_status,ttft_ms,e2e_ms,tpot_ms,tokens_per_second,prompt_tokens,completion_tokens,tokens_source,measured_at\n",
+        "stage,outcome,http_status,ttft_ms,ttfa_ms,e2e_ms,tpot_ms,tokens_per_second,prompt_tokens,completion_tokens,tokens_source,measured_at\n",
     );
     let number = |value: Option<f64>| value.map(|value| format!("{value:.3}")).unwrap_or_default();
     let count = |value: Option<i32>| value.map(|value| value.to_string()).unwrap_or_default();
 
     for sample in samples {
         csv.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{},{},{}\n",
+            "{},{},{},{},{},{},{},{},{},{},{},{}\n",
             count(sample.stage),
             sample.outcome,
             count(sample.http_status),
             number(sample.ttft_ms),
+            number(sample.ttfa_ms),
             number(sample.e2e_ms),
             number(sample.tpot_ms),
             number(sample.tokens_per_second),

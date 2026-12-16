@@ -163,3 +163,74 @@ async fn due_endpoints_are_queued_once_and_paused_ones_are_skipped(_app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_reasoning_model_that_spends_its_tokens_thinking_still_gets_ttft_and_throughput(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let thinking_only = MockBehavior {
+        first_token_delay: Duration::from_millis(40),
+        inter_token_delay: Duration::from_millis(5),
+        reasoning_chunks: 8,
+        chunks: 0,
+        usage: Some((12, 8)),
+        ..MockBehavior::default()
+    };
+    let server = MockServer::start(thinking_only).await;
+    let endpoint = endpoint_at(&user, server.base_url()).await?;
+
+    app.job(RunProbe {
+        endpoint_id: endpoint.id,
+        manual: false,
+    })
+    .await
+    .assert_succeeded();
+
+    let sample = Sample::query()
+        .filter(Sample::endpoint_id.eq(endpoint.id))
+        .first_or_fail()
+        .await?;
+    assert!(sample.succeeded());
+    assert!(
+        sample.ttft_ms.is_some_and(|ttft| ttft >= 35.0),
+        "ttft was {:?}",
+        sample.ttft_ms
+    );
+    assert!(sample.ttfa_ms.is_none(), "no answer text arrived");
+    assert!(sample.tpot_ms.is_some() && sample.tokens_per_second.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn thinking_then_answering_records_both_times(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let reasoning = MockBehavior {
+        first_token_delay: Duration::from_millis(30),
+        inter_token_delay: Duration::from_millis(20),
+        reasoning_chunks: 4,
+        reasoning_field: "reasoning_content".into(),
+        chunks: 3,
+        usage: Some((12, 7)),
+        ..MockBehavior::default()
+    };
+    let server = MockServer::start(reasoning).await;
+    let endpoint = endpoint_at(&user, server.base_url()).await?;
+
+    app.job(RunProbe {
+        endpoint_id: endpoint.id,
+        manual: false,
+    })
+    .await
+    .assert_succeeded();
+
+    let sample = Sample::query()
+        .filter(Sample::endpoint_id.eq(endpoint.id))
+        .first_or_fail()
+        .await?;
+    let (ttft, ttfa) = (sample.ttft_ms.expect("ttft"), sample.ttfa_ms.expect("ttfa"));
+    assert!(ttfa >= ttft + 60.0, "answer at {ttfa} ms, first token at {ttft} ms");
+
+    Ok(())
+}

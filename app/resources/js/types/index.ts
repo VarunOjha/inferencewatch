@@ -60,6 +60,7 @@ export interface Summary {
     ttftP50: number | null;
     ttftP95: number | null;
     ttftP99: number | null;
+    ttfaP50: number | null;
     e2eP50: number | null;
     e2eP95: number | null;
     e2eP99: number | null;
@@ -88,6 +89,7 @@ export interface Sample {
     outcome: string;
     http_status: number | null;
     ttft_ms: number | null;
+    ttfa_ms: number | null;
     e2e_ms: number | null;
     tpot_ms: number | null;
     tokens_per_second: number | null;

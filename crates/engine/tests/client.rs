@@ -380,3 +380,65 @@ async fn result_round_trips_through_json() {
     assert!((back.metrics.ttft_ms.unwrap().value - r.metrics.ttft_ms.unwrap().value).abs() < 1e-9);
     assert!(json.contains(r#""outcome":{"status":"success"}"#), "{json}");
 }
+
+#[tokio::test]
+async fn a_reasoning_model_gets_a_ttft_from_its_first_thinking_token() {
+    for field in ["reasoning", "reasoning_content"] {
+        let server = MockServer::start(MockBehavior {
+            first_token_delay: Duration::from_millis(60),
+            inter_token_delay: Duration::from_millis(20),
+            reasoning_chunks: 5,
+            reasoning_field: field.into(),
+            chunks: 3,
+            usage: Some((10, 8)),
+            ..MockBehavior::default()
+        })
+        .await;
+        let client = OpenAiCompatible::new(Endpoint::new(server.base_url())).unwrap();
+
+        let r = client.chat(&ChatRequest::prompt("m", "hi")).await;
+
+        assert!(r.is_success(), "{field}: {:?}", r.outcome);
+        let ttft = r.metrics.ttft_ms.expect("ttft").value;
+        let ttfa = r.metrics.ttfa_ms.expect("ttfa").value;
+        assert!((50.0..400.0).contains(&ttft), "{field}: ttft {ttft}");
+        assert!(ttfa >= ttft + 80.0, "{field}: answer at {ttfa}, first token at {ttft}");
+        assert_eq!(r.timings.reasoning_chunks, 5);
+        assert_eq!(r.timings.chunks_ms.len(), 8);
+        assert!(r.metrics.tpot_ms.is_some() && r.metrics.tokens_per_second.is_some());
+    }
+}
+
+#[tokio::test]
+async fn a_response_that_only_reasons_still_has_ttft_and_throughput_but_no_answer_time() {
+    let server = MockServer::start(MockBehavior {
+        first_token_delay: Duration::from_millis(40),
+        inter_token_delay: Duration::from_millis(10),
+        reasoning_chunks: 6,
+        chunks: 0,
+        usage: Some((10, 6)),
+        ..MockBehavior::default()
+    })
+    .await;
+    let client = OpenAiCompatible::new(Endpoint::new(server.base_url())).unwrap();
+
+    let r = client.chat(&ChatRequest::prompt("m", "hi")).await;
+
+    assert!(r.is_success(), "{:?}", r.outcome);
+    assert!(r.metrics.ttft_ms.is_some());
+    assert!(r.metrics.ttfa_ms.is_none());
+    assert!(r.metrics.tpot_ms.is_some());
+    assert!(r.metrics.tokens_per_second.is_some());
+    assert!(r.metrics.inter_token.is_some());
+}
+
+#[tokio::test]
+async fn without_reasoning_the_answer_time_equals_ttft() {
+    let server = MockServer::start(MockBehavior::default()).await;
+    let client = OpenAiCompatible::new(Endpoint::new(server.base_url())).unwrap();
+
+    let r = client.chat(&ChatRequest::prompt("m", "hi")).await;
+
+    assert_eq!(r.metrics.ttfa_ms.map(|m| m.value), r.metrics.ttft_ms.map(|m| m.value));
+    assert_eq!(r.timings.reasoning_chunks, 0);
+}

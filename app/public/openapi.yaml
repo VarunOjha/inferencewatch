@@ -198,6 +198,7 @@ components:
                 ttftP50: { type: ['number', 'null'] }
                 ttftP95: { type: ['number', 'null'] }
                 ttftP99: { type: ['number', 'null'] }
+                ttfaP50: { type: ['number', 'null'], description: 'Median time to first answer token' }
                 e2eP50: { type: ['number', 'null'] }
                 e2eP95: { type: ['number', 'null'] }
                 e2eP99: { type: ['number', 'null'] }
@@ -215,7 +216,10 @@ components:
                     type: string
                     enum: [ok, timeout, connect, http_4xx, rate_limited, http_5xx, stream]
                 http_status: { type: ['integer', 'null'] }
-                ttft_ms: { type: ['number', 'null'] }
+                ttft_ms:
+                    { type: ['number', 'null'], description: 'First generated token of any kind, reasoning included' }
+                ttfa_ms:
+                    { type: ['number', 'null'], description: 'First token of the answer text; null when none arrived' }
                 e2e_ms: { type: ['number', 'null'] }
                 tpot_ms: { type: ['number', 'null'] }
                 tokens_per_second: { type: ['number', 'null'] }

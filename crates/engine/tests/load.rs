@@ -65,7 +65,9 @@ impl Provider for FakeProvider {
             timings: Timings {
                 headers_ms: Some(total / 4.0),
                 first_token_ms: Some(total / 2.0),
+                first_answer_ms: Some(total / 2.0),
                 chunks_ms: vec![total / 2.0, total],
+                reasoning_chunks: 0,
                 end_ms: total,
             },
         })

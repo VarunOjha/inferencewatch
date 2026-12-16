@@ -98,15 +98,25 @@ pub struct Usage {
 pub struct Timings {
     /// `t_headers`: response status and headers received.
     pub headers_ms: Option<f64>,
-    /// `t_first`: first chunk with a non-empty content delta.
+    /// `t_first`: first chunk carrying a generated token of any kind, reasoning
+    /// ("thinking") or answer text.
     pub first_token_ms: Option<f64>,
-    /// Arrival time of every content chunk, the first one included.
+    /// `t_answer`: first chunk with non-empty answer text. Equal to
+    /// `first_token_ms` for a model that does not reason first; `None` when the
+    /// response ended before any answer text (for example, the token limit was
+    /// used up by reasoning).
+    #[serde(default)]
+    pub first_answer_ms: Option<f64>,
+    /// Arrival time of every chunk carrying generated tokens, reasoning and answer alike.
     pub chunks_ms: Vec<f64>,
+    /// How many of those chunks carried reasoning instead of answer text.
+    #[serde(default)]
+    pub reasoning_chunks: u64,
     /// `t_end`: stream closed, or the moment the failure was detected.
     pub end_ms: f64,
 }
 
-/// Distribution of gaps between consecutive content chunks (provenance: measured).
+/// Distribution of gaps between consecutive token chunks, reasoning included (provenance: measured).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InterTokenStats {
     /// Every gap `t_i − t_(i−1)` in arrival order, milliseconds.
@@ -124,8 +134,13 @@ pub struct InterTokenStats {
 /// Metrics derived from one request, each with its provenance.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Metrics {
-    /// Time to first token, `t_first − t_send`. Present whenever a content chunk arrived.
+    /// Time to first token, `t_first − t_send`: the first generated token of any
+    /// kind, reasoning included. Present whenever a token chunk arrived.
     pub ttft_ms: Option<Metric<f64>>,
+    /// Time to first answer token, `t_answer − t_send`. Larger than `ttft_ms` by
+    /// the time the model spent reasoning; absent when no answer text arrived.
+    #[serde(default)]
+    pub ttfa_ms: Option<Metric<f64>>,
     /// End-to-end latency, `t_end − t_send`. Success only.
     pub e2e_ms: Option<Metric<f64>>,
     /// Time per output token, `(t_end − t_first) / (output_tokens − 1)`. Success
@@ -133,9 +148,9 @@ pub struct Metrics {
     pub tpot_ms: Option<Metric<f64>>,
     /// `output_tokens / (t_end − t_first)`. Success only.
     pub tokens_per_second: Option<Metric<f64>>,
-    /// Inter-token latency. Present when at least two content chunks arrived.
+    /// Inter-token latency. Present when at least two token chunks arrived.
     pub inter_token: Option<InterTokenStats>,
-    /// Output tokens: provider usage when present, otherwise the content chunk count (estimated).
+    /// Output tokens, reasoning included: provider usage when present, otherwise the token chunk count (estimated).
     pub output_tokens: Option<Metric<u64>>,
     /// Prompt tokens from provider usage.
     pub prompt_tokens: Option<Metric<u64>>,
@@ -221,7 +236,7 @@ impl RequestResult {
         self.outcome.is_success()
     }
 
-    /// Number of content chunks received.
+    /// Number of chunks that carried generated tokens, reasoning and answer alike.
     pub fn content_chunks(&self) -> u64 {
         self.timings.chunks_ms.len() as u64
     }
@@ -268,6 +283,7 @@ fn derive_metrics(obs: &Observation) -> Metrics {
 
     Metrics {
         ttft_ms: t.first_token_ms.map(Metric::measured),
+        ttfa_ms: t.first_answer_ms.map(Metric::measured),
         e2e_ms: success.then(|| Metric::measured(t.end_ms)),
         tpot_ms,
         tokens_per_second,
@@ -295,7 +311,9 @@ mod tests {
             timings: Timings {
                 headers_ms: Some(50.0),
                 first_token_ms: Some(100.0),
+                first_answer_ms: Some(100.0),
                 chunks_ms: vec![100.0, 110.0, 130.0, 160.0, 200.0],
+                reasoning_chunks: 0,
                 end_ms: 300.0,
             },
         }

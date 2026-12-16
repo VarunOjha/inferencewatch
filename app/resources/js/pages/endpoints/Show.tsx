@@ -51,6 +51,7 @@ export default function Show({ endpoint, credential, summary, series, samples }:
                 <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
                     <Fact label="TTFT p50" value={milliseconds(summary?.ttftP50 ?? null)} tag="M" />
                     <Fact label="TTFT p95" value={milliseconds(summary?.ttftP95 ?? null)} tag="M" />
+                    <Fact label="First answer p50" value={milliseconds(summary?.ttfaP50 ?? null)} tag="M" />
                     <Fact label="TPOT" value={milliseconds(summary?.tpot ?? null)} tag="M" />
                     <Fact label="Tokens / s" value={summary?.tokensPerSecond?.toFixed(1) ?? '—'} tag="M" />
                     <Fact label="E2E p95" value={milliseconds(summary?.e2eP95 ?? null)} tag="M" />
@@ -90,7 +91,7 @@ export default function Show({ endpoint, credential, summary, series, samples }:
                     <div className="max-h-[340px] overflow-auto">
                         <table
                             aria-label="Recent probes"
-                            className="w-full min-w-[720px] border-separate border-spacing-0"
+                            className="w-full min-w-[800px] border-separate border-spacing-0"
                         >
                             <thead>
                                 <tr>
@@ -102,6 +103,9 @@ export default function Show({ endpoint, credential, summary, series, samples }:
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         TTFT
+                                    </th>
+                                    <th scope="col" className={`${th} text-right`}>
+                                        First answer
                                     </th>
                                     <th scope="col" className={`${th} text-right`}>
                                         Tokens
@@ -136,6 +140,7 @@ export default function Show({ endpoint, credential, summary, series, samples }:
                                         <td className={`${td} num text-right text-ink`}>
                                             {milliseconds(sample.ttft_ms)}
                                         </td>
+                                        <td className={`${td} num text-right`}>{milliseconds(sample.ttfa_ms)}</td>
                                         <td className={`${td} num text-right`}>
                                             {sample.completion_tokens ?? '—'}{' '}
                                             {sample.completion_tokens !== null && (
@@ -152,6 +157,11 @@ export default function Show({ endpoint, credential, summary, series, samples }:
                         </table>
                     </div>
                 )}
+                <p className="m-0 text-xs text-ink-3">
+                    TTFT is the first generated token of any kind. For a reasoning model that is the start of its
+                    thinking; “First answer” is when the answer text itself began, and is blank if the token limit ran
+                    out first.
+                </p>
             </Card>
 
             <Card title="Connection">
