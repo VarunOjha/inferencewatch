@@ -10,7 +10,7 @@ fn tag(provenance: Provenance) -> String {
 
 fn row(out: &mut String, label: &str, value: impl AsRef<str>, provenance: Option<Provenance>) {
     let tag = provenance.map(tag).unwrap_or_default();
-    let _ = writeln!(out, "{label:<22}{:<28}{tag}", value.as_ref());
+    let _ = writeln!(out, "{label:<40}{:<16}{tag}", value.as_ref());
 }
 
 fn metric_row(out: &mut String, label: &str, metric: Option<Metric<f64>>, unit: &str) {

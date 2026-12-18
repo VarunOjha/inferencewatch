@@ -4,13 +4,14 @@
 
 | Version | What |
 |---|---|
-| v0.1.0 | First public version: endpoints, continuous probes, benchmarks, incidents and webhooks, compare and analytics, users and invites, read-only API, `iw` CLI. Tested against OpenRouter; not yet against vLLM or Ollama. |
+| v0.1.0 | First public version: endpoints, continuous probes, benchmarks, incidents and webhooks, compare and analytics, users and invites, read-only API, `iw` CLI. Tested against OpenRouter. |
+| v0.1.1 | Prebuilt image, docs site, crates on crates.io. |
 
 ## Next (0.1.x)
 
 | Item | Why |
 |---|---|
-| Verified runs against vLLM and Ollama | They are the servers this tool is for; reasoning-field names and usage reporting need checking on each |
+| Verified run against vLLM | Ollama is verified (0.40.23, `smollm2:135m`: probe, benchmark, web app); vLLM and a reasoning model on a local server are not |
 | Health checks for the worker and scheduler containers | Compose cannot tell today whether they are stuck |
 | Security review pass | `SECURITY.md` lists what matters most |
 | Adjustable alert thresholds | The three incident rules use fixed thresholds |

@@ -6,6 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Verified against Ollama 0.40.23 (`iw probe`, `iw bench` and probes from the web app).
+
+### Fixed
+- `iw probe`: long labels no longer run into the value column.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added

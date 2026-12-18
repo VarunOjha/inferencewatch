@@ -13,8 +13,8 @@ does not track prices or cost.
 
 ![Overview](docs/images/overview.png)
 
-> **Status: alpha (v0.1.0).** Every feature below works and is covered by tests.
-> Real-world testing so far is against OpenRouter only; vLLM and Ollama runs are
+> **Status: alpha.** Every feature below works and is covered by tests.
+> Verified so far against Ollama and OpenRouter; a vLLM run is
 > next on the [roadmap](docs/roadmap.md). Expect rough edges and breaking changes before 1.0.
 
 ## Contents
