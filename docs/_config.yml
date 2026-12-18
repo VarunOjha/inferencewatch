@@ -1,0 +1,18 @@
+title: InferenceWatch
+description: Open-source, self-hosted observability and benchmarking for LLM inference. Measure TTFT, TPOT and tokens per second on vLLM, Ollama and any OpenAI-compatible server.
+url: https://varunojha.github.io
+baseurl: /inferencewatch
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+color_scheme: dark
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+  - jekyll-sitemap
+aux_links:
+  GitHub: https://github.com/VarunOjha/inferencewatch
+exclude:
+  - architecture.md
+  - decisions.md
+  - design.md
+  - roadmap.md
+  - architecture/inferencewatch.architecture.json

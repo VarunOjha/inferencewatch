@@ -1,0 +1,19 @@
+# InferenceWatch
+
+> Open-source (MIT), self-hosted observability and benchmarking for LLM inference servers. It sends synthetic streaming requests to any OpenAI-compatible endpoint (vLLM, Ollama, llama.cpp, OpenRouter) and measures time to first token (TTFT), time per output token (TPOT), inter-token latency, tokens per second, end-to-end latency percentiles, availability and rate limiting. It does not evaluate answer quality and does not track prices or cost.
+
+Runs with Docker Compose. Backend: Laravel for Rust. Frontend: React and TypeScript. Database: PostgreSQL. A standalone CLI, `iw`, runs single probes and concurrency benchmarks.
+
+## Docs
+
+- [README](https://github.com/VarunOjha/inferencewatch/blob/main/README.md): features, quick start, configuration
+- [Metric definitions](https://github.com/VarunOjha/inferencewatch/blob/main/docs/metrics.md): exact formulas and provenance tags
+- [Architecture](https://github.com/VarunOjha/inferencewatch/blob/main/docs/architecture.md): containers, data flow, storage
+- [Decisions](https://github.com/VarunOjha/inferencewatch/blob/main/docs/decisions.md): why it is built this way
+- [API](https://github.com/VarunOjha/inferencewatch/blob/main/app/public/openapi.yaml): OpenAPI 3.1 for the read-only `/api/v1`
+- [Inference metrics explained](https://varunojha.github.io/inferencewatch/learn/): TTFT, TPOT, tokens per second in plain language
+
+## Contributing
+
+- [CONTRIBUTING](https://github.com/VarunOjha/inferencewatch/blob/main/CONTRIBUTING.md)
+- [AGENTS](https://github.com/VarunOjha/inferencewatch/blob/main/AGENTS.md): rules for coding agents

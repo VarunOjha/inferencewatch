@@ -6,6 +6,13 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Added
+- Prebuilt container image at `ghcr.io/varunojha/inferencewatch` (linux/amd64), published by a release workflow on every version tag. `docker compose up` now pulls it; `--build` builds from source. `IW_VERSION` selects the version.
+- Documentation site with plain-language guides to TTFT, TPOT, tokens per second and inter-token latency.
+- README: "How it compares" section. `llms.txt`. crates.io metadata for the engine and the `iw` CLI.
+
 ## [0.1.0] - 2026-12-17
 
 First public version. Tested against OpenRouter; not yet against vLLM or Ollama.
@@ -27,5 +34,6 @@ First public version. Tested against OpenRouter; not yet against vLLM or Ollama.
 - Prices, cost estimates and spend budgets were built during development and removed before release (decision 14).
 - The fake-provider demo (`iw mock`, Compose `demo` profile) was removed before release; a fake server remains as a test helper only.
 
-[Unreleased]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/VarunOjha/inferencewatch/releases/tag/v0.1.0

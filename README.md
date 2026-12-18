@@ -22,6 +22,7 @@ does not track prices or cost.
 - [What it measures](#what-it-measures)
 - [Features](#features)
 - [Screenshots](#screenshots)
+- [How it compares](#how-it-compares)
 - [Quick start](#quick-start)
 - [Add your first endpoint](#add-your-first-endpoint)
 - [Configuration](#configuration)
@@ -43,7 +44,7 @@ does not track prices or cost.
 | Token counts when the server reports no usage | Estimated |
 
 Every number in the UI is tagged **M** (measured), **R** (provider-reported)
-or **E** (estimated). Exact definitions: [docs/metrics.md](docs/metrics.md).
+or **E** (estimated). Exact definitions: [docs/metrics.md](docs/metrics.md). Plain-language guides: [inference metrics explained](https://varunojha.github.io/inferencewatch/learn/).
 
 ## Features
 
@@ -69,6 +70,20 @@ Real measurements of hosted models reached through OpenRouter.
 |---|
 | ![Overview in the light theme](docs/images/overview-light.png) |
 
+## How it compares
+
+InferenceWatch watches the *serving* layer continuously and keeps the history. Other tools cover neighbouring jobs:
+
+| Tool | What it is for | Where InferenceWatch differs |
+|---|---|---|
+| Uptime Kuma, Gatus | Is the URL up? | Streams a real completion and times every token: TTFT, TPOT, tokens per second |
+| Grafana + Prometheus | Dashboards over metrics your server exports | Measures from the client side, so it works the same for any OpenAI-compatible server and includes the network path |
+| k6, JMeter, Locust | General HTTP load testing | Understands token streams out of the box; keeps benchmark history and a baseline |
+| GenAI-Perf, GuideLLM, LLMPerf | One-off LLM benchmark runs from the command line | Adds scheduled probes, dashboards, incidents and alerts around the same kind of measurement |
+| Langfuse, Helicone, Phoenix | Tracing your application's prompts, answers and spend | Does not sit in your request path or see your traffic; it sends its own synthetic requests |
+
+They combine well: export metrics to Grafana for capacity, trace your app with Langfuse, and let InferenceWatch tell you when serving gets slow.
+
 ## Quick start
 
 You need Docker with Compose. Nothing else.
@@ -77,11 +92,11 @@ You need Docker with Compose. Nothing else.
 git clone https://github.com/VarunOjha/inferencewatch.git
 cd inferencewatch
 cp .env.example .env        # set IW_ADMIN_EMAIL and IW_ADMIN_PASSWORD (12+ characters)
-docker compose up --build
+docker compose up -d
 ```
 
 Then open <http://localhost:8000> and sign in with the admin email and password from `.env`.
-The first build compiles the Rust workspace and takes several minutes.
+This pulls the published image (`ghcr.io/varunojha/inferencewatch`, linux/amd64). To build from source instead, run `docker compose up -d --build`; the first build compiles the Rust workspace and takes several minutes.
 
 | Service | Role | Port |
 |---|---|---|
@@ -117,6 +132,7 @@ Everything is set in `.env` ([.env.example](.env.example) lists all of it).
 | `APP_URL` | The address you type in the browser. Other host names get a 400. | `http://localhost:8000` |
 | `IW_ADMIN_EMAIL`, `IW_ADMIN_PASSWORD` | First admin, created on first boot only | none, required |
 | `IW_SIGNUP_MODE` | `invite`, `approval` or `open` | `invite` |
+| `IW_VERSION` | Image version to run | `latest` |
 | `IW_PORT`, `IW_WS_PORT` | Host ports | `8000`, `8080` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database credentials | `inferencewatch` |
 

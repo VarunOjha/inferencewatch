@@ -1,3 +1,9 @@
+---
+title: Metric definitions
+nav_order: 3
+description: Exact formulas for TTFT, TPOT, inter-token latency and tokens per second as InferenceWatch measures them.
+---
+
 # Metric definitions
 
 Every stored and displayed value carries a provenance tag.
@@ -27,7 +33,7 @@ A reasoning ("thinking") model streams its reasoning before its answer, in a sep
 | Availability | Successful probes / total probes in the window | M |
 | Error rate | Failed requests / total, by class (timeout, 4xx, 429, 5xx, stream error) | M |
 | Token usage | `usage.prompt_tokens`, `usage.completion_tokens` | R |
-| p50 / p95 / p99 | Percentiles over the window, from sketches in rollups | Same as the underlying metric |
+| p50 / p95 / p99 | Percentiles over the window, computed from the raw samples | Same as the underlying metric |
 
 ## Caveats to state in the UI
 

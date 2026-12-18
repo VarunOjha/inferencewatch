@@ -1,9 +1,10 @@
-# InferenceWatch: `docker compose up` starts everything.
+# InferenceWatch: `docker compose up` pulls the published image and starts everything.
+# `docker compose up --build` builds the image from this checkout instead.
 # Settings come from .env (copy .env.example); every value has a working default.
 name: inferencewatch
 
 x-app: &app
-  image: inferencewatch:local
+  image: ghcr.io/varunojha/inferencewatch:${IW_VERSION:-latest}
   build: { context: ., dockerfile: docker/Dockerfile }
   restart: unless-stopped
   env_file: [ { path: .env, required: false } ]

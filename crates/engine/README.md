@@ -1,10 +1,10 @@
 # inferencewatch-engine
 
-The measurement engine of [InferenceWatch](../../README.md): it streams one chat completion from any
+The measurement engine of [InferenceWatch](https://github.com/VarunOjha/inferencewatch): it streams one chat completion from any
 OpenAI-compatible endpoint, timestamps it on the client side, and derives the metrics defined in
-[docs/metrics.md](../../docs/metrics.md). It also runs closed-loop benchmarks.
+[docs/metrics.md](https://github.com/VarunOjha/inferencewatch/blob/main/docs/metrics.md). It also runs closed-loop benchmarks.
 
-It has no web framework dependency. The web app's worker and the [`iw` CLI](../cli) are both thin
+It has no web framework dependency. The web app's worker and the [`iw` CLI](https://crates.io/crates/inferencewatch-cli) are both thin
 wrappers around it.
 
 | Module | What |
@@ -65,8 +65,9 @@ Every value carries a `Provenance`: **M** measured by the engine, **R** reported
 | Field | Definition | Tag |
 |---|---|---|
 | `timings.headers_ms` | `t_headers − t_send` | M |
-| `timings.first_token_ms`, `metrics.ttft_ms` | `t_first − t_send`; `t_first` is the first chunk with a non-empty `delta.content` | M |
-| `timings.chunks_ms` | Arrival of every content chunk | M |
+| `timings.first_token_ms`, `metrics.ttft_ms` | `t_first − t_send`; `t_first` is the first chunk with generated text, reasoning or answer | M |
+| `timings.first_answer_ms`, `metrics.ttfa_ms` | `t_answer − t_send`; the first chunk with a non-empty `delta.content`. Absent when no answer text arrived | M |
+| `timings.chunks_ms` | Arrival of every generated chunk, reasoning included | M |
 | `timings.end_ms`, `metrics.e2e_ms` | `t_end − t_send`; on failure `end_ms` is when the failure was detected and `e2e_ms` is absent | M |
 | `metrics.inter_token` | Gaps `t_i − t_(i−1)`: raw list, p50, p95, max | M |
 | `metrics.output_tokens` | `usage.completion_tokens` when the provider sends usage, otherwise the number of content chunks | R, otherwise E |
