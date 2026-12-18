@@ -129,20 +129,9 @@ impl MockServer {
 
     /// Starts a server whose behavior depends on the zero-based request index.
     pub async fn start_with(behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static) -> Self {
-        Self::start_on(SocketAddr::from(([127, 0, 0, 1], 0)), behavior)
+        let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
             .await
-            .expect("bind mock server")
-    }
-
-    /// Starts a server on a chosen address, for running the mock as a stand-in provider.
-    pub async fn start_on(
-        addr: SocketAddr,
-        behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static,
-    ) -> std::io::Result<Self> {
-        Ok(Self::serve(TcpListener::bind(addr).await?, behavior))
-    }
-
-    fn serve(listener: TcpListener, behavior: impl Fn(usize) -> MockBehavior + Send + Sync + 'static) -> Self {
+            .expect("bind mock server");
         let addr = listener.local_addr().expect("mock server address");
         let requests = Arc::new(Mutex::new(Vec::new()));
         let behavior: Arc<BehaviorFn> = Arc::new(behavior);

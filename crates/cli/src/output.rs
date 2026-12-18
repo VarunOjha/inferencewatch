@@ -2,8 +2,6 @@
 
 use std::fmt::Write as _;
 
-use inferencewatch_engine::CostEstimate;
-
 use super::{LoadReport, Metric, Outcome, Provenance, RequestResult, StageSummary, StopReason};
 
 fn tag(provenance: Provenance) -> String {
@@ -23,7 +21,7 @@ fn metric_row(out: &mut String, label: &str, metric: Option<Metric<f64>>, unit: 
 }
 
 /// The table printed by `iw probe`.
-pub fn probe_table(base_url: &str, r: &RequestResult, cost: Option<&CostEstimate>) -> String {
+pub fn probe_table(base_url: &str, r: &RequestResult) -> String {
     let mut out = String::new();
     let o = &mut out;
     row(o, "endpoint", base_url, None);
@@ -101,25 +99,14 @@ pub fn probe_table(base_url: &str, r: &RequestResult, cost: Option<&CostEstimate
         r.content_chunks().to_string(),
         Some(Provenance::Measured),
     );
-    if let Some(cost) = cost {
-        row(o, "cost", format!("${:.6}", cost.usd), Some(cost.provenance));
-    }
     out
 }
 
 /// Column header of the `iw bench` table.
 pub fn bench_header() -> String {
     format!(
-        "{:>5} {:>5} {:>5} {:>5} {:>4}  {:<30} {:<30} {:>12} {:>14}\n",
-        "stage",
-        "conc",
-        "reqs",
-        "done",
-        "err",
-        "TTFT ms p50/p95/p99 [M]",
-        "e2e ms p50/p95/p99 [M]",
-        "tok/s",
-        "cost USD",
+        "{:>5} {:>5} {:>5} {:>5} {:>4}  {:<30} {:<30} {:>12}\n",
+        "stage", "conc", "reqs", "done", "err", "TTFT ms p50/p95/p99 [M]", "e2e ms p50/p95/p99 [M]", "tok/s",
     )
 }
 
@@ -134,11 +121,8 @@ pub fn bench_row(s: &StageSummary) -> String {
     let throughput = s
         .tokens_per_second
         .map_or_else(|| "-".to_owned(), |m| format!("{:.1} {}", m.value, tag(m.provenance)));
-    let cost = s
-        .cost_usd
-        .map_or_else(|| "-".to_owned(), |m| format!("{:.6} {}", m.value, tag(m.provenance)));
     let mut out = format!(
-        "{:>5} {:>5} {:>5} {:>5} {:>4}  {:<30} {:<30} {:>12} {:>14}\n",
+        "{:>5} {:>5} {:>5} {:>5} {:>4}  {:<30} {:<30} {:>12}\n",
         s.stage + 1,
         s.concurrency,
         s.requests_planned,
@@ -147,7 +131,6 @@ pub fn bench_row(s: &StageSummary) -> String {
         percentiles(s.ttft_ms),
         percentiles(s.e2e_ms),
         throughput,
-        cost,
     );
     for (class, count) in &s.errors_by_class {
         let _ = writeln!(out, "{:>5} {count} x {}", "", class.as_str());
@@ -160,14 +143,10 @@ pub fn bench_footer(report: &LoadReport) -> String {
     let stop = match report.stop_reason {
         StopReason::Completed => "completed",
         StopReason::Aborted => "aborted",
-        StopReason::SpendCap => "stopped: spend cap reached",
         StopReason::MaxDuration => "stopped: maximum duration reached",
     };
-    let cost = report
-        .cost_usd
-        .map_or_else(String::new, |m| format!(", cost ${:.6} {}", m.value, tag(m.provenance)));
     format!(
-        "{stop}: {} requests, {} errors, {:.1} s{cost}\n",
+        "{stop}: {} requests, {} errors, {:.1} s\n",
         report.count,
         report.errors,
         report.duration_ms / 1000.0

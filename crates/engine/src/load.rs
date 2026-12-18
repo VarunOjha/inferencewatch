@@ -3,8 +3,7 @@
 //! A run is a list of [`Stage`]s. In each stage `concurrency` virtual users
 //! send requests back to back (a new request starts as soon as one finishes)
 //! until the stage's request count is reached. The run stops early when the
-//! [`CancellationToken`] fires, the spend cap is reached or the maximum
-//! duration elapses.
+//! [`CancellationToken`] fires or the maximum duration elapses.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -15,13 +14,9 @@ use tokio::task::JoinSet;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
-use crate::cost::{CostEstimate, Forecast, Pricing, estimate_prompt_tokens, forecast};
 use crate::result::{FailureClass, Observation, Outcome, RequestResult, Timings};
 use crate::stats::Percentiles;
 use crate::{ChatRequest, Metric, Provenance, Provider};
-
-/// Tolerance for floating-point sums when comparing against the spend cap.
-const EPSILON_USD: f64 = 1e-12;
 
 /// One step of a benchmark: `requests` requests at a fixed `concurrency`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,10 +34,6 @@ pub struct LoadPlan {
     pub request: ChatRequest,
     /// Stages, run in order.
     pub stages: Vec<Stage>,
-    /// Prices used to estimate cost. Required for a spend cap.
-    pub pricing: Option<Pricing>,
-    /// Hard spend cap in US dollars for the whole run.
-    pub max_cost_usd: Option<f64>,
     /// Maximum wall-clock duration of the whole run, in milliseconds.
     pub max_duration_ms: Option<u64>,
 }
@@ -56,38 +47,16 @@ pub enum PlanError {
     /// A stage has zero concurrency or zero requests.
     #[error("stage {0} needs a concurrency and a request count of at least 1")]
     EmptyStage(usize),
-    /// A spend cap was set without prices to estimate cost from.
-    #[error("a spend cap needs pricing")]
-    CapWithoutPricing,
-    /// The spend cap or a price is negative or not a number.
-    #[error("the spend cap and prices must be finite and not negative")]
-    InvalidAmount,
 }
 
 impl LoadPlan {
-    /// A plan without pricing or caps.
+    /// A plan without a duration cap.
     pub fn new(request: ChatRequest, stages: Vec<Stage>) -> Self {
         Self {
             request,
             stages,
-            pricing: None,
-            max_cost_usd: None,
             max_duration_ms: None,
         }
-    }
-
-    /// Sets the prices used for cost estimates.
-    #[must_use]
-    pub fn with_pricing(mut self, pricing: Pricing) -> Self {
-        self.pricing = Some(pricing);
-        self
-    }
-
-    /// Sets the hard spend cap in US dollars.
-    #[must_use]
-    pub fn with_max_cost_usd(mut self, usd: f64) -> Self {
-        self.max_cost_usd = Some(usd);
-        self
     }
 
     /// Sets the maximum duration of the run.
@@ -110,45 +79,7 @@ impl LoadPlan {
         if let Some(i) = self.stages.iter().position(|s| s.concurrency == 0 || s.requests == 0) {
             return Err(PlanError::EmptyStage(i));
         }
-        if self.max_cost_usd.is_some() && self.pricing.is_none() {
-            return Err(PlanError::CapWithoutPricing);
-        }
-        let amounts = [
-            self.max_cost_usd,
-            self.pricing.map(|p| p.input_per_mtok_usd),
-            self.pricing.map(|p| p.output_per_mtok_usd),
-        ];
-        if amounts.iter().flatten().any(|a| !a.is_finite() || *a < 0.0) {
-            return Err(PlanError::InvalidAmount);
-        }
         Ok(())
-    }
-
-    /// Cost forecast for the whole plan, `None` without pricing.
-    ///
-    /// Pass the tokens you expect per request; `max_tokens` is the safe upper
-    /// bound for the completion side.
-    pub fn forecast(&self, expected_prompt_tokens: u64, expected_completion_tokens: u64) -> Option<Forecast> {
-        self.pricing.as_ref().map(|pricing| {
-            forecast(
-                pricing,
-                self.total_requests(),
-                expected_prompt_tokens,
-                expected_completion_tokens,
-            )
-        })
-    }
-
-    /// Upper bound for the cost of one request, used to reserve budget before
-    /// it is sent: estimated prompt tokens plus `max_tokens` output tokens.
-    /// Without `max_tokens` the output side is unknown and not reserved.
-    fn worst_case_request_usd(&self) -> f64 {
-        self.pricing.map_or(0.0, |pricing| {
-            pricing.cost_usd(
-                estimate_prompt_tokens(self.request.prompt_chars()),
-                u64::from(self.request.max_tokens.unwrap_or(0)),
-            )
-        })
     }
 }
 
@@ -160,8 +91,6 @@ pub enum StopReason {
     Completed,
     /// The cancellation token fired.
     Aborted,
-    /// The spend cap was reached, or the next request could have exceeded it.
-    SpendCap,
     /// The maximum duration elapsed.
     MaxDuration,
 }
@@ -175,8 +104,6 @@ pub struct RequestRecord {
     pub seq: u64,
     /// The measured result.
     pub result: RequestResult,
-    /// Estimated cost, when the plan has pricing.
-    pub cost: Option<CostEstimate>,
 }
 
 /// Summary of one stage.
@@ -206,8 +133,6 @@ pub struct StageSummary {
     /// the stage's wall-clock duration. Provenance follows `output_tokens`
     /// (measured when provider-reported counts were used).
     pub tokens_per_second: Option<Metric<f64>>,
-    /// Estimated cost of the stage in US dollars, when the plan has pricing.
-    pub cost_usd: Option<Metric<f64>>,
     /// Wall-clock duration of the stage, milliseconds (measured).
     pub duration_ms: f64,
 }
@@ -242,8 +167,6 @@ pub struct LoadReport {
     pub count: u64,
     /// Requests that failed across all stages.
     pub errors: u64,
-    /// Accumulated estimated cost in US dollars, when the plan has pricing.
-    pub cost_usd: Option<Metric<f64>>,
     /// Wall-clock duration of the run, milliseconds.
     pub duration_ms: f64,
 }
@@ -256,14 +179,9 @@ pub struct LoadReport {
 /// Stopping rules:
 /// - **Abort**: when `cancel` fires, requests in flight are cancelled and the
 ///   run ends with [`StopReason::Aborted`].
-/// - **Spend cap**: before each request the worst-case cost of that request and
-///   of all requests in flight (estimated prompt tokens plus `max_tokens`) is
-///   reserved; a request is only sent while `spent + reserved <= cap`. When the
-///   accumulated estimate reaches the cap the run stops and requests in flight
-///   are cancelled. Set `max_tokens`, otherwise the output side cannot be reserved.
 /// - **Max duration**: checked continuously; requests in flight are cancelled.
 ///
-/// Requests cancelled in flight are not counted and their cost is unknown.
+/// Requests cancelled in flight are not counted.
 pub async fn run_load<P: Provider>(
     provider: Arc<P>,
     plan: &LoadPlan,
@@ -273,10 +191,8 @@ pub async fn run_load<P: Provider>(
     plan.validate()?;
     let started = Instant::now();
     let deadline = plan.max_duration_ms.map(|ms| started + Duration::from_millis(ms));
-    let worst_case = plan.worst_case_request_usd();
     let request = Arc::new(plan.request.clone());
 
-    let mut spent = 0.0_f64;
     let mut stop = None;
     let mut stages = Vec::new();
 
@@ -297,19 +213,8 @@ pub async fn run_load<P: Provider>(
             } else if deadline.is_some_and(|d| Instant::now() >= d) {
                 stop = Some(StopReason::MaxDuration);
             }
-            // Top up to `concurrency` requests in flight, budget permitting.
+            // Top up to `concurrency` requests in flight.
             while stop.is_none() && launched < stage.requests && in_flight.len() < stage.concurrency as usize {
-                if let Some(cap) = plan.max_cost_usd {
-                    let reserved = (in_flight.len() + 1) as f64 * worst_case;
-                    if spent >= cap || (in_flight.is_empty() && spent + reserved > cap + EPSILON_USD) {
-                        stop = Some(StopReason::SpendCap);
-                        break;
-                    }
-                    if spent + reserved > cap + EPSILON_USD {
-                        // Wait for a request in flight to release its reservation.
-                        break;
-                    }
-                }
                 let (provider, request, seq) = (provider.clone(), request.clone(), launched);
                 in_flight.spawn(async move { (seq, provider.chat(&request).await) });
                 launched += 1;
@@ -327,21 +232,18 @@ pub async fn run_load<P: Provider>(
                         Ok(done) => done,
                         Err(e) => (u64::MAX, task_failure(&plan.request, &e)),
                     };
-                    let cost = plan.pricing.map(|pricing| pricing.estimate(&result));
-                    spent += cost.map_or(0.0, |c| c.usd);
-                    acc.add(&result, cost);
+                    acc.add(&result);
                     on_event(LoadEvent::Request(Box::new(RequestRecord {
                         stage: index,
                         seq,
                         result,
-                        cost,
                     })));
                 }
             }
         }
         in_flight.shutdown().await;
 
-        let summary = acc.summary(index, stage, stage_started.elapsed(), plan.pricing.is_some());
+        let summary = acc.summary(index, stage, stage_started.elapsed());
         on_event(LoadEvent::StageFinished(summary.clone()));
         stages.push(summary);
         if stop.is_some() {
@@ -353,7 +255,6 @@ pub async fn run_load<P: Provider>(
         stop_reason: stop.unwrap_or(StopReason::Completed),
         count: stages.iter().map(|s| s.count).sum(),
         errors: stages.iter().map(|s| s.errors).sum(),
-        cost_usd: plan.pricing.map(|_| Metric::estimated(spent)),
         duration_ms: ms(started.elapsed()),
         stages,
     })
@@ -394,13 +295,11 @@ struct StageAccumulator {
     e2e_ms: Vec<f64>,
     output_tokens: u64,
     any_estimated_tokens: bool,
-    cost_usd: f64,
 }
 
 impl StageAccumulator {
-    fn add(&mut self, result: &RequestResult, cost: Option<CostEstimate>) {
+    fn add(&mut self, result: &RequestResult) {
         self.count += 1;
-        self.cost_usd += cost.map_or(0.0, |c| c.usd);
         if let Some(ttft) = result.metrics.ttft_ms {
             self.ttft_ms.push(ttft.value);
         }
@@ -418,7 +317,7 @@ impl StageAccumulator {
         }
     }
 
-    fn summary(self, index: usize, stage: &Stage, elapsed: Duration, priced: bool) -> StageSummary {
+    fn summary(self, index: usize, stage: &Stage, elapsed: Duration) -> StageSummary {
         let seconds = elapsed.as_secs_f64();
         let reported = !self.any_estimated_tokens;
         let tokens_per_second = (seconds > 0.0 && self.output_tokens > 0).then(|| {
@@ -444,7 +343,6 @@ impl StageAccumulator {
                 Metric::estimated(self.output_tokens)
             },
             tokens_per_second,
-            cost_usd: priced.then(|| Metric::estimated(self.cost_usd)),
             duration_ms: ms(elapsed),
         }
     }
@@ -470,30 +368,15 @@ mod tests {
             requests: 4,
         };
         assert_eq!(plan(vec![stage, empty]).validate(), Err(PlanError::EmptyStage(1)));
-        assert_eq!(
-            plan(vec![stage]).with_max_cost_usd(1.0).validate(),
-            Err(PlanError::CapWithoutPricing)
-        );
-        assert_eq!(
-            plan(vec![stage])
-                .with_pricing(Pricing::new(1.0, 1.0))
-                .with_max_cost_usd(f64::NAN)
-                .validate(),
-            Err(PlanError::InvalidAmount)
-        );
         assert_eq!(plan(vec![stage]).validate(), Ok(()));
     }
 
     #[test]
-    fn plan_forecast_covers_all_stages() {
+    fn total_requests_covers_all_stages() {
         let stages = [1, 4, 8].map(|concurrency| Stage {
             concurrency,
             requests: 20,
         });
-        let plan = plan(stages.to_vec()).with_pricing(Pricing::new(1.0, 2.0));
-        assert_eq!(plan.total_requests(), 60);
-        let f = plan.forecast(100, 50).unwrap();
-        // 60 × (100 × 1 + 50 × 2) / 1e6
-        assert!((f.usd - 0.012).abs() < 1e-12);
+        assert_eq!(plan(stages.to_vec()).total_requests(), 60);
     }
 }

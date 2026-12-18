@@ -14,7 +14,7 @@ One image, built from one Cargo workspace, runs in four long-lived roles plus a 
 | `scheduler` | `schedule:work` | Enqueues due probes and the nightly retention prune |
 | `reverb` | `reverb:start` | WebSocket server, running but not used by pages yet (decision 12, findings F-001 and F-004) |
 | `init` | `init` (entrypoint) | Runs once per start: writes `APP_KEY` and Reverb credentials to the `data` volume on first boot, then `migrate --force` |
-| `postgres` | stock image | App data, sessions, cache, queue, samples and rollups |
+| `postgres` | stock image | App data, sessions, cache, queue and samples |
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ flowchart LR
   S[scheduler] -->|enqueue jobs| P
   W[worker] -->|claim jobs, write samples| P
   W --> E[engine crate]
-  E -->|streaming HTTPS| O[OpenRouter and other OpenAI-compatible endpoints]
+  E -->|streaming HTTP| O[vLLM, Ollama and other OpenAI-compatible endpoints]
   W -->|incident webhook| H[Your webhook]
 ```
 
@@ -32,8 +32,8 @@ flowchart LR
 
 | Path | What | Depends on the framework |
 |---|---|---|
-| `crates/engine` | Streaming client, timing, failure classes, cost, load generator, mock provider | No |
-| `crates/cli` | `iw probe`, `iw bench`, `iw mock` | No |
+| `crates/engine` | Streaming client, timing, failure classes, load generator; a fake provider for tests only | No |
+| `crates/cli` | `iw probe`, `iw bench` | No |
 | `app/src/models` | Users, invites, credentials, endpoints, samples, incidents, benchmarks, API tokens, settings | Yes |
 | `app/src/actions` | Probes (safeguards, recording), incidents (rules), benchmarks (runner), users | Yes |
 | `app/src/jobs` | `RunProbe`, `RunBenchmark`, `DeliverWebhook` | Yes |

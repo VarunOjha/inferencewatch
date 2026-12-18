@@ -9,7 +9,7 @@ You should get a first response within 7 days.
 
 ## Supported versions
 
-The project is pre-release. Only the `main` branch is supported.
+The project is in alpha. Only the latest `0.x` release and the `main` branch get fixes.
 
 ## What we care most about
 

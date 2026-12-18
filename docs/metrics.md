@@ -38,4 +38,4 @@ A reasoning ("thinking") model streams its reasoning before its answer, in a sep
 
 ## Not measured
 
-Prices and cost. InferenceWatch is built for model servers you run yourself, where there is no per-token price. The engine crate can still estimate cost when prices are passed to `iw` on the command line, but the web application does not store or show it (decision 14).
+Prices and cost. InferenceWatch is built for model servers you run yourself, where there is no per-token price (decision 14).

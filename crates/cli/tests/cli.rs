@@ -50,10 +50,6 @@ async fn probe_json_reports_metrics_with_provenance() {
             "hello",
             "--max-tokens",
             "8",
-            "--input-price",
-            "1",
-            "--output-price",
-            "2",
             "--json",
         ],
         &[("IW_TEST_KEY", KEY)],
@@ -69,9 +65,6 @@ async fn probe_json_reports_metrics_with_provenance() {
     assert!(json["metrics"]["ttft_ms"]["value"].as_f64().unwrap() >= 30.0);
     assert_eq!(json["metrics"]["output_tokens"]["value"], 6);
     assert_eq!(json["metrics"]["output_tokens"]["provenance"], "provider_reported");
-    assert_eq!(json["cost"]["provenance"], "estimated");
-    // (10 × 1 + 6 × 2) / 1e6
-    assert!((json["cost"]["usd"].as_f64().unwrap() - 0.000022).abs() < 1e-12);
 
     // The key came from the environment, reached the server, and is not printed.
     let sent = &server.requests()[0];
@@ -170,10 +163,6 @@ async fn bench_runs_one_stage_per_concurrency_level() {
             "1,3",
             "--requests",
             "6",
-            "--input-price",
-            "1",
-            "--output-price",
-            "1",
             "--json",
         ],
         &[],
@@ -222,11 +211,10 @@ async fn bench_runs_one_stage_per_concurrency_level() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn bench_stops_at_the_spend_cap_and_exits_non_zero() {
-    // 1000 + 1000 tokens at $1/Mtok = $0.002 per request; --max-tokens 100
-    // reserves about $0.0001, so the cap of $0.005 is hit after the third request.
+async fn bench_stops_at_the_maximum_duration_and_exits_non_zero() {
+    // 50 ms per request, one at a time: 0.3 s is over long before 1000 requests are.
     let server = MockServer::start(MockBehavior {
-        usage: Some((1_000, 1_000)),
+        first_token_delay: Duration::from_millis(50),
         ..MockBehavior::default()
     })
     .await;
@@ -240,15 +228,9 @@ async fn bench_stops_at_the_spend_cap_and_exits_non_zero() {
             "--concurrency",
             "1",
             "--requests",
-            "50",
-            "--max-tokens",
-            "100",
-            "--input-price",
-            "1",
-            "--output-price",
-            "1",
-            "--max-cost",
-            "0.005",
+            "1000",
+            "--max-duration",
+            "0.3",
             "--json",
         ],
         &[],
@@ -256,29 +238,17 @@ async fn bench_stops_at_the_spend_cap_and_exits_non_zero() {
     .await;
     assert_eq!(out.status.code(), Some(1));
     let json: Value = serde_json::from_str(&stdout(&out)).unwrap();
-    assert_eq!(json["stop_reason"], "spend_cap");
-    assert_eq!(json["count"], 3);
-    assert_eq!(server.request_count(), 3);
+    assert_eq!(json["stop_reason"], "max_duration");
+    let count = json["count"].as_u64().unwrap();
+    assert!((1..=6).contains(&count), "{count} requests");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn usage_errors_exit_with_code_2() {
-    // --max-cost without prices, and a missing --model.
-    let out = iw(
-        &[
-            "bench",
-            "--model",
-            "m",
-            "--concurrency",
-            "1",
-            "--requests",
-            "1",
-            "--max-cost",
-            "1",
-        ],
-        &[],
-    )
-    .await;
+    // A concurrency of zero, a removed subcommand, and a missing --model.
+    let out = iw(&["bench", "--model", "m", "--concurrency", "0", "--requests", "1"], &[]).await;
+    assert_eq!(out.status.code(), Some(2));
+    let out = iw(&["mock"], &[]).await;
     assert_eq!(out.status.code(), Some(2));
     let out = iw(&["probe"], &[]).await;
     assert_eq!(out.status.code(), Some(2));

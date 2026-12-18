@@ -1,6 +1,6 @@
 [package]
 name = "inferencewatch-engine"
-description = "Measurement engine for LLM inference: timing, load generation, cost estimation. No web framework dependency."
+description = "Measurement engine for LLM inference: timing and load generation. No web framework dependency."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

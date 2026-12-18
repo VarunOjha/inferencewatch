@@ -1,4 +1,4 @@
-//! The load generator: stage accounting, abort, spend cap and duration cap.
+//! The load generator: stage accounting, abort and duration cap.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -7,7 +7,7 @@ use std::time::Duration;
 use inferencewatch_engine::mock::{MockBehavior, MockServer};
 use inferencewatch_engine::{
     CancellationToken, ChatRequest, Endpoint, FailureClass, LoadEvent, LoadPlan, Observation, OpenAiCompatible,
-    Outcome, Pricing, Provenance, Provider, RequestResult, Stage, StopReason, Timings, Usage, run_load,
+    Outcome, Provenance, Provider, RequestResult, Stage, StopReason, Timings, Usage, run_load,
 };
 
 fn stage(concurrency: u32, requests: u64) -> Stage {
@@ -77,7 +77,7 @@ impl Provider for FakeProvider {
 #[tokio::test(flavor = "multi_thread")]
 async fn stages_run_in_order_with_exact_accounting() {
     let provider = FakeProvider::new(20, 100, 50);
-    let plan = LoadPlan::new(request(), vec![stage(1, 3), stage(4, 8)]).with_pricing(Pricing::new(10.0, 20.0));
+    let plan = LoadPlan::new(request(), vec![stage(1, 3), stage(4, 8)]);
     let mut events = Vec::new();
     let report = run_load(provider.clone(), &plan, CancellationToken::new(), |e| {
         events.push(e);
@@ -135,12 +135,6 @@ async fn stages_run_in_order_with_exact_accounting() {
     assert!(first.duration_ms >= 60.0, "{}", first.duration_ms);
     assert!((40.0..150.0).contains(&second.duration_ms), "{}", second.duration_ms);
 
-    // Cost: (100 × 10 + 50 × 20) / 1e6 = 0.002 per request, estimated.
-    let cost = second.cost_usd.unwrap();
-    assert_eq!(cost.provenance, Provenance::Estimated);
-    assert!((cost.value - 0.016).abs() < 1e-12);
-    assert!((report.cost_usd.unwrap().value - 0.022).abs() < 1e-12);
-
     // Reports serialize for storage.
     let json = serde_json::to_string(&report).unwrap();
     assert!(json.contains(r#""stop_reason":"completed""#));
@@ -177,8 +171,6 @@ async fn errors_are_counted_by_class_against_the_mock() {
     assert_eq!(s.output_tokens.provenance, Provenance::Estimated);
     assert_eq!(s.tokens_per_second.unwrap().provenance, Provenance::Estimated);
     assert!(s.e2e_ms.is_some() && s.ttft_ms.is_some());
-    // No pricing, no cost.
-    assert!(s.cost_usd.is_none() && report.cost_usd.is_none());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -212,57 +204,6 @@ async fn abort_stops_the_run_and_skips_later_stages() {
     cancel.cancel();
     let report = run_load(provider.clone(), &plan, cancel, |_| {}).await.unwrap();
     assert_eq!((report.stop_reason, report.count), (StopReason::Aborted, 0));
-    assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn spend_cap_stops_when_the_accumulated_estimate_reaches_it() {
-    // 1000 prompt + 1000 completion tokens at $1/Mtok each = $0.002 per request.
-    let provider = FakeProvider::new(5, 1_000, 1_000);
-    let plan = LoadPlan::new(request(), vec![stage(1, 100), stage(1, 100)])
-        .with_pricing(Pricing::new(1.0, 1.0))
-        .with_max_cost_usd(0.0055);
-    let report = run_load(provider.clone(), &plan, CancellationToken::new(), |_| {})
-        .await
-        .unwrap();
-
-    assert_eq!(report.stop_reason, StopReason::SpendCap);
-    // 0.002, 0.004, 0.006 >= 0.0055: the third request is the last.
-    assert_eq!(report.count, 3);
-    assert_eq!(provider.calls.load(Ordering::SeqCst), 3);
-    assert_eq!(report.stages.len(), 1);
-    assert!((report.cost_usd.unwrap().value - 0.006).abs() < 1e-12);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn spend_cap_reserves_worst_case_cost_of_requests_in_flight() {
-    // max_tokens = 1000 at $1/Mtok output reserves just over $0.001 per request,
-    // and each request really costs $0.001 (0 prompt + 1000 completion tokens).
-    // With a $0.0035 cap only three reservations fit, so concurrency 8 is
-    // throttled to 3 and the cap is never exceeded.
-    let provider = FakeProvider::new(20, 0, 1_000);
-    let plan = LoadPlan::new(request().with_max_tokens(1_000), vec![stage(8, 100)])
-        .with_pricing(Pricing::new(1.0, 1.0))
-        .with_max_cost_usd(0.0035);
-    let report = run_load(provider.clone(), &plan, CancellationToken::new(), |_| {})
-        .await
-        .unwrap();
-
-    assert_eq!(report.stop_reason, StopReason::SpendCap);
-    assert_eq!(provider.max_in_flight.load(Ordering::SeqCst), 3);
-    assert_eq!(report.count, 3);
-    let spent = report.cost_usd.unwrap().value;
-    assert!(spent <= 0.0035, "spent {spent} over the cap");
-
-    // A cap below the worst case of a single request sends nothing.
-    let provider = FakeProvider::new(20, 0, 1_000);
-    let plan = LoadPlan::new(request().with_max_tokens(1_000_000), vec![stage(4, 10)])
-        .with_pricing(Pricing::new(1.0, 1.0))
-        .with_max_cost_usd(0.5);
-    let report = run_load(provider.clone(), &plan, CancellationToken::new(), |_| {})
-        .await
-        .unwrap();
-    assert_eq!((report.stop_reason, report.count), (StopReason::SpendCap, 0));
     assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
 }
 

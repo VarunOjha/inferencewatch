@@ -154,7 +154,7 @@ pub struct ChatRequest {
     pub model: String,
     /// Conversation to send.
     pub messages: Vec<Message>,
-    /// Upper bound on generated tokens. Set it: it also bounds the cost of a request.
+    /// Upper bound on generated tokens.
     pub max_tokens: Option<u32>,
     /// Sampling temperature.
     pub temperature: Option<f32>,

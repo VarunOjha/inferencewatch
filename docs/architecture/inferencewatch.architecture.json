@@ -14,9 +14,9 @@
     { "id": "reverb", "type": "messagebus", "label": "reverb", "sublabel": "reverb:start WebSocket server", "tag": "finding F-001" },
     { "id": "scheduler", "type": "backend", "label": "scheduler", "sublabel": "schedule:work, every minute" },
     { "id": "postgres", "type": "database", "label": "PostgreSQL", "sublabel": "data, sessions, queue, rollups" },
-    { "id": "worker", "type": "backend", "label": "worker", "sublabel": "queue:work, enforces budgets", "tag": "only place keys are decrypted" },
+    { "id": "worker", "type": "backend", "label": "worker", "sublabel": "queue:work, enforces pauses", "tag": "only place keys are decrypted" },
     { "id": "engine", "type": "backend", "label": "engine crate", "sublabel": "framework-free async Rust", "tag": "also the iw CLI" },
-    { "id": "providers", "type": "external", "label": "Inference providers", "sublabel": "OpenRouter first; OpenAI-compatible" },
+    { "id": "providers", "type": "external", "label": "Inference providers", "sublabel": "vLLM, Ollama, any OpenAI-compatible" },
     { "id": "webhook", "type": "external", "label": "Your webhook", "sublabel": "incident opened or resolved" }
   ],
   "boundaries": [
@@ -27,7 +27,7 @@
     { "id": "browser-reverb", "from": "reverb", "to": "browser", "label": "live events (WebSocket)", "variant": "dashed" },
     { "id": "app-reverb", "from": "app", "to": "reverb", "label": "publish, sign channel auth" },
     { "id": "app-db", "from": "app", "to": "postgres", "label": "SQL, scoped to the user" },
-    { "id": "scheduler-db", "from": "scheduler", "to": "postgres", "label": "enqueue due probes if within budget", "variant": "dashed" },
+    { "id": "scheduler-db", "from": "scheduler", "to": "postgres", "label": "enqueue due probes", "variant": "dashed" },
     { "id": "worker-db", "from": "worker", "to": "postgres", "label": "claim jobs, write samples", "variant": "emphasis" },
     { "id": "worker-engine", "from": "worker", "to": "engine", "label": "run probe or benchmark", "variant": "emphasis" },
     { "id": "engine-providers", "from": "engine", "to": "providers", "label": "streaming HTTPS, timed per token", "variant": "emphasis" },
@@ -35,8 +35,8 @@
     { "id": "worker-webhook", "from": "worker", "to": "webhook", "label": "POST incident JSON", "variant": "dashed" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "Measure", "items": ["Engine timestamps send, first token, every token, end", "TTFT, TPOT, inter-token latency and tokens/s are measured", "Usage and prices are provider-reported; cost is estimated"] },
+    { "dot": "cyan", "title": "Measure", "items": ["Engine timestamps send, first token, every token, end", "TTFT, TPOT, inter-token latency and tokens/s are measured", "Token usage is provider-reported, or estimated when missing"] },
     { "dot": "emerald", "title": "Store", "items": ["Raw samples in time partitions, short retention", "1-minute, 1-hour and 1-day rollups with percentile sketches", "Queue, sessions and cache use the database drivers"] },
-    { "dot": "rose", "title": "Protect", "items": ["Provider keys encrypted at rest, never sent to the browser", "Budgets and hard stops enforced by the worker", "Admin from env; other users by single-use invite link"] }
+    { "dot": "rose", "title": "Protect", "items": ["Provider keys encrypted at rest, never sent to the browser", "Pause switches and load limits enforced by the worker", "Admin from env; other users by single-use invite link"] }
   ]
 }

@@ -1,14 +1,29 @@
-# local-only helper scripts and logs
+# Local-only helper scripts and logs
 run/
-# secrets and local config
+
+# Secrets and local configuration (only the example is tracked)
 .env
 .env.*
 !.env.example
-# build output
+/.cargo/config.local.toml
+*.pem
+*.key
+
+# Build output
 target/
 node_modules/
 public/build/
 storage/logs/
-# archify working files (delivered diagrams live in docs/architecture)
+
+# Tool working files (delivered diagrams live in docs/architecture)
 .archify/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.zed/
+*.swp
 .DS_Store
+Thumbs.db
+
+*.log

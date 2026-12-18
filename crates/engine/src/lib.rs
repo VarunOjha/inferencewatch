@@ -2,8 +2,8 @@
 //!
 //! Streams one OpenAI-compatible chat completion, timestamps it on the client
 //! side and derives the metrics defined in `docs/metrics.md`. On top of that
-//! single measured request it offers cost estimation and a closed-loop load
-//! generator for benchmarks.
+//! single measured request it offers a closed-loop load generator for
+//! benchmarks.
 //!
 //! This crate must stay free of any web framework dependency so it can be
 //! used as a library or through the `iw` CLI.
@@ -24,7 +24,6 @@
 use serde::{Deserialize, Serialize};
 
 mod client;
-pub mod cost;
 mod endpoint;
 pub mod load;
 #[cfg(feature = "mock")]
@@ -35,7 +34,6 @@ mod sse;
 pub mod stats;
 
 pub use client::{ClientError, OpenAiCompatible, Provider};
-pub use cost::{CostEstimate, Forecast, Pricing, forecast};
 pub use endpoint::{
     ChatRequest, DEFAULT_TIMEOUT, Endpoint, Message, OLLAMA_BASE_URL, OPENROUTER_BASE_URL, VLLM_BASE_URL,
 };
@@ -52,9 +50,9 @@ pub use tokio_util::sync::CancellationToken;
 pub enum Provenance {
     /// Timed or counted by this engine on the client side of the connection.
     Measured,
-    /// Taken from the provider's response, such as token usage or prices.
+    /// Taken from the provider's response, such as token usage.
     ProviderReported,
-    /// Computed from other values, or forecast before a run.
+    /// Computed from other values.
     Estimated,
 }
 
@@ -72,7 +70,7 @@ impl Provenance {
 /// A value together with its [`Provenance`].
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Metric<T> {
-    /// The value. Durations are milliseconds, money is US dollars.
+    /// The value. Durations are milliseconds.
     pub value: T,
     /// Where the value came from.
     pub provenance: Provenance,
@@ -95,7 +93,7 @@ impl<T> Metric<T> {
         }
     }
 
-    /// A value computed from other values or forecast.
+    /// A value computed from other values.
     pub const fn estimated(value: T) -> Self {
         Self {
             value,

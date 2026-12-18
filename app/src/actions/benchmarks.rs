@@ -114,7 +114,6 @@ async fn finish(benchmark: &mut Benchmark, report: &LoadReport) -> laravel::Resu
     let status = match report.stop_reason {
         StopReason::Completed => BenchmarkStatus::Completed,
         StopReason::Aborted => BenchmarkStatus::Aborted,
-        StopReason::SpendCap => BenchmarkStatus::Aborted,
         StopReason::MaxDuration => BenchmarkStatus::MaxDuration,
     };
 
