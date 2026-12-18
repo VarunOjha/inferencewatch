@@ -6,6 +6,7 @@
 |---|---|
 | v0.1.0 | First public version: endpoints, continuous probes, benchmarks, incidents and webhooks, compare and analytics, users and invites, read-only API, `iw` CLI. Tested against OpenRouter. |
 | v0.1.1 | Prebuilt image, docs site, crates on crates.io. |
+| v0.1.2 | Verified against Ollama; `iw probe` output alignment fix. |
 
 ## Next (0.1.x)
 

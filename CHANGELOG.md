@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
 ### Changed
 - Verified against Ollama 0.40.23 (`iw probe`, `iw bench` and probes from the web app).
 
@@ -40,6 +42,7 @@ First public version. Tested against OpenRouter; not yet against vLLM or Ollama.
 - Prices, cost estimates and spend budgets were built during development and removed before release (decision 14).
 - The fake-provider demo (`iw mock`, Compose `demo` profile) was removed before release; a fake server remains as a test helper only.
 
-[Unreleased]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/VarunOjha/inferencewatch/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/VarunOjha/inferencewatch/releases/tag/v0.1.0
